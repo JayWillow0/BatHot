@@ -1,3 +1,11 @@
+BatHot — a battery-industry fork of AIHOT
+Copyright (c) 2026 LiuYang (JayWillow0). The code is licensed under the MIT License (LICENSE).
+
+This repository is derived from AIHOT by 数字生命卡兹克 (https://github.com/KKKKhazix/AIHOT);
+its copyright notice is retained in LICENSE. The BatHot modifications are Copyright (c) 2026 LiuYang.
+
+Original AIHOT notice, which still applies to the upstream parts of this repository:
+
 AIHOT
 Copyright (c) 2026 数字生命卡兹克. The code is licensed under the MIT License (LICENSE).
 
