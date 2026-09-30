@@ -8,74 +8,81 @@
  * 没归上类的资料在日报里放进第一个 key 为 industry 的类别所在的节（没有就放最后一节）。
  */
 export const CATEGORIES = [
-  { key: "ai-models", label: "模型", section: "模型发布/更新", guide: "新模型、模型版本、权重开放、模型能力与价格变化的发布与评测结果" },
-  { key: "ai-products", label: "产品", section: "产品发布/更新", guide: "AI 产品、功能、应用、工具、API 与平台的发布和更新" },
-  { key: "industry", label: "行业", section: "行业动态", guide: "公司经营、融资并购、人事、合作、诉讼、监管与政策、市场与基础设施" },
-  { key: "paper", label: "论文", section: "论文研究", guide: "研究论文、技术报告、基准与数据集" },
-  { key: "tip", label: "教程", section: "技巧与观点", guide: "教程、实践经验、使用技巧、提示词与工具用法、深度技术讲解" },
-  { key: "opinion", label: "观点", section: "技巧与观点", guide: "人物观点、评论、分析、访谈、现象与趋势讨论" },
+  { key: "industry", label: "综合", section: "行业与政策", guide: "跨环节的重大行业事件、公司经营、融资并购、人事、合作、宏观趋势；无法归入其它类别的大事" },
+  { key: "policy-market", label: "政策市场", section: "行业与政策", guide: "政策法规、电价与市场机制、强制配储与取消、招标中标、装机与出货统计、价格走势" },
+  { key: "cell-material", label: "电芯材料", section: "电芯与材料", guide: "储能电芯的产品与产能、LFP/钠电/固态等技术路线、正负极材料、电解液、隔膜" },
+  { key: "system-integration", label: "系统设备", section: "系统与设备", guide: "储能系统集成、PCS、EMS、变压器/开关设备、温控、消防、EPC 与项目并网" },
+  { key: "bms-algorithm", label: "BMS算法", section: "BMS与算法", guide: "BMS 硬件与算法、SOC/SOH/SOP 估计、均衡、预测性维护、云端电池管理、数字孪生" },
+  { key: "safety", label: "安全", section: "安全与标准", guide: "电站火灾与热失控事故、召回、安全标准与认证、安全新技术" },
+  { key: "overseas", label: "海外", section: "海外动态", guide: "海外市场政策、大型项目、贸易壁垒与关税、出海建厂" },
+  { key: "opinion", label: "观点", section: "观点与教程", guide: "行业判断、趋势分析、复盘、访谈与评论" },
+  { key: "tip", label: "教程", section: "观点与教程", guide: "技术科普、原理解读、选型指南与工具教程" },
 ] as const;
 
 /**
  * 内容理解一步给每篇资料判的“内容类型”（写在 prompts/content-understanding.md 里，改了类型要同步改那份提示词）。
  * 评分提示词（prompts/selection-score.md）按类型给五个维度不同的权重。
  */
-export const ITEM_TYPES = ["model_release", "product_launch", "tool_or_prompt", "research_paper", "industry_event", "opinion_analysis", "tutorial_explainer"] as const;
+export const ITEM_TYPES = ["product_launch", "industry_event", "report_data", "opinion_analysis", "research_paper", "tutorial_explainer"] as const;
 
 // ── 标签词表 ────────────────────────────────────────────────────────────────────────────
 
 /** 每篇资料的第一个标签必须是这些“分类标签”之一。 */
 export const CATEGORY_TAGS = [
-  "产品更新", "模型发布", "论文/研究", "开源/仓库", "教程/实践", "现象/趋势", "大佬观点", "评测/基准", "安全/对齐", "行业动态", "政策/监管",
-  "非AI/通用工具", "其他",
+  "政策/监管", "市场/招标", "电芯/材料", "系统/设备", "BMS/算法", "安全/事故", "海外动态", "企业动向", "数据报告",
+  "产品发布", "观点分析", "技术研究", "科普/教程", "非电池储能", "其他",
 ] as const;
 
 /** 可选的主题标签。 */
 export const TOPIC_TAGS = [
-  "Agent", "编码", "推理", "多模态", "语音", "视频", "图像生成", "RAG", "端侧", "数据/训练", "搜索", "部署/工程", "开源生态", "具身智能", "MCP/工具调用",
+  "LFP", "钠电池", "固态电池", "液流电池", "构网型", "长时储能", "大储", "工商业储能", "户储",
+  "回收/梯次", "电价/现货", "供应链/价格", "热失控", "寿命/SOH", "快充", "AI+储能",
 ] as const;
 
 /** 可选的实体标签（公司、机构、平台）。 */
-export const ENTITY_TAGS = ["OpenAI", "Anthropic", "DeepSeek", "DeepMind", "Google", "Meta", "Microsoft", "xAI", "Hugging Face", "GitHub", "arXiv"] as const;
+export const ENTITY_TAGS = ["宁德时代", "比亚迪", "亿纬锂能", "海辰储能", "阳光电源", "特斯拉", "Fluence"] as const;
 
 /** 模型常写的近义词，统一成词表里的写法。 */
 export const TAG_SYNONYMS: Readonly<Record<string, string>> = {
-  "教程/玩法": "教程/实践", "技巧/最佳实践": "教程/实践", "合作/生态": "行业动态", "融资/收购": "行业动态", "公司动态": "行业动态",
-  合作: "行业动态", 生态: "行业动态", 融资: "行业动态", 收购: "行业动态", 投资: "行业动态", 并购: "行业动态",
-  政策: "政策/监管", 监管: "政策/监管", 法规: "政策/监管", 安全: "安全/对齐", 对齐: "安全/对齐",
-  论文: "论文/研究", 研究: "论文/研究", paper: "论文/研究", papers: "论文/研究",
-  "open-source": "开源/仓库", 开源: "开源/仓库", 仓库: "开源/仓库", repo: "开源/仓库",
-  教程: "教程/实践", 玩法: "教程/实践", 指南: "教程/实践", 技巧: "教程/实践", 最佳实践: "教程/实践", 实践: "教程/实践",
-  产品: "产品更新", 更新: "产品更新", 发布: "模型发布", 模型: "模型发布", 趋势: "现象/趋势", 现象: "现象/趋势", 观点: "大佬观点",
-  视频生成: "视频", 非ai: "非AI/通用工具", "non-ai": "非AI/通用工具", 通用工具: "非AI/通用工具", 工程工具: "非AI/通用工具",
-  安全扫描: "非AI/通用工具", devops: "非AI/通用工具", 行业: "行业动态", 动态: "行业动态",
+  "政策": "政策/监管", "监管": "政策/监管", "法规": "政策/监管", "标准": "政策/监管",
+  "市场": "市场/招标", "招标": "市场/招标", "中标": "市场/招标", "装机": "市场/招标", "项目": "市场/招标",
+  "电芯": "电芯/材料", "电池": "电芯/材料", "材料": "电芯/材料", "正极": "电芯/材料", "负极": "电芯/材料",
+  "系统": "系统/设备", "集成": "系统/设备", "PCS": "系统/设备", "EMS": "系统/设备", "温控": "系统/设备", "消防": "系统/设备",
+  "BMS": "BMS/算法", "算法": "BMS/算法", "SOC": "BMS/算法", "SOH": "BMS/算法",
+  "安全": "安全/事故", "事故": "安全/事故", "火灾": "安全/事故", "召回": "安全/事故", "热失控事故": "安全/事故",
+  "海外": "海外动态", "出海": "海外动态", "国际": "海外动态",
+  "公司": "企业动向", "融资": "企业动向", "并购": "企业动向", "人事": "企业动向", "合作": "企业动向", "业绩": "企业动向",
+  "数据": "数据报告", "统计": "数据报告", "报告": "数据报告", "价格": "市场/招标",
+  "产品": "产品发布", "发布": "产品发布", "新品": "产品发布",
+  "观点": "观点分析", "评论": "观点分析", "分析": "观点分析", "访谈": "观点分析",
+  "论文": "技术研究", "研究": "技术研究", "技术": "技术研究",
+  "科普": "科普/教程", "教程": "科普/教程", "白皮书": "科普/教程",
+  "磷酸铁锂": "LFP", "磷酸铁锂电池": "LFP", "锂电": "电芯/材料", "储能电池": "电芯/材料",
+  "储能": "其他", "电池储能": "其他", "行业": "企业动向",
 };
 
 /** 模型漏了分类标签时，按内容类型补一个。 */
 export const CATEGORY_BY_ITEM_TYPE: Readonly<Record<string, string>> = {
-  model_release: "模型发布", product_launch: "产品更新", tool_or_prompt: "教程/实践", research_paper: "论文/研究",
-  industry_event: "行业动态", opinion_analysis: "大佬观点", tutorial_explainer: "教程/实践",
+  product_launch: "产品发布", industry_event: "企业动向", report_data: "数据报告",
+  opinion_analysis: "观点分析", research_paper: "技术研究", tutorial_explainer: "科普/教程",
 };
 
 // ── 公司与主体 ──────────────────────────────────────────────────────────────────────────
 
 /** 公司主题：id → 显示名、卡片上显示的标签（null 表示只用 entity:<id> 归类）、别名。 */
 export const ENTITIES: Record<string, { name: string; displayTag: string | null; aliases: string[] }> = {
-  openai: { name: "OpenAI", displayTag: "OpenAI", aliases: ["OpenAI", "ChatGPT", "Sora", "Codex", "GPT"] },
-  anthropic: { name: "Anthropic", displayTag: "Anthropic", aliases: ["Anthropic", "Claude"] },
-  google: { name: "Google", displayTag: "Google", aliases: ["Google", "DeepMind", "Gemini", "谷歌"] },
-  deepseek: { name: "DeepSeek", displayTag: "DeepSeek", aliases: ["DeepSeek", "深度求索"] },
-  qwen: { name: "千问 Qwen", displayTag: null, aliases: ["Qwen", "通义", "阿里"] },
-  kimi: { name: "Kimi / 月之暗面", displayTag: null, aliases: ["Kimi", "月之暗面", "Moonshot"] },
-  minimax: { name: "MiniMax", displayTag: null, aliases: ["MiniMax", "海螺"] },
-  zhipu: { name: "智谱 GLM", displayTag: null, aliases: ["智谱", "GLM", "Z.ai"] },
-  xai: { name: "xAI", displayTag: "xAI", aliases: ["xAI", "Grok"] },
-  meta: { name: "Meta", displayTag: "Meta", aliases: ["Meta", "Llama"] },
-  microsoft: { name: "Microsoft", displayTag: "Microsoft", aliases: ["Microsoft", "微软", "Copilot"] },
-  nvidia: { name: "NVIDIA", displayTag: null, aliases: ["NVIDIA", "英伟达"] },
-  "hugging-face": { name: "Hugging Face", displayTag: "Hugging Face", aliases: ["Hugging Face"] },
-  cursor: { name: "Cursor", displayTag: null, aliases: ["Cursor", "Anysphere"] },
-  openrouter: { name: "OpenRouter", displayTag: null, aliases: ["OpenRouter"] },
+  catl: { name: "宁德时代", displayTag: "宁德时代", aliases: ["宁德时代", "CATL"] },
+  byd: { name: "比亚迪储能", displayTag: "比亚迪", aliases: ["比亚迪", "BYD"] },
+  eve: { name: "亿纬锂能", displayTag: "亿纬锂能", aliases: ["亿纬锂能", "EVE"] },
+  hithium: { name: "海辰储能", displayTag: "海辰储能", aliases: ["海辰储能", "Hithium"] },
+  rept: { name: "瑞浦兰钧", displayTag: null, aliases: ["瑞浦兰钧", "REPT"] },
+  gotion: { name: "国轩高科", displayTag: null, aliases: ["国轩高科", "Gotion"] },
+  calb: { name: "中创新航", displayTag: null, aliases: ["中创新航", "CALB"] },
+  pilontech: { name: "派能科技", displayTag: null, aliases: ["派能科技", "Pylontech"] },
+  sungrow: { name: "阳光电源", displayTag: "阳光电源", aliases: ["阳光电源", "Sungrow"] },
+  "huawei-digital-power": { name: "华为数字能源", displayTag: null, aliases: ["华为数字能源", "华为"] },
+  "tesla-energy": { name: "特斯拉储能", displayTag: "特斯拉", aliases: ["特斯拉", "Tesla", "Megapack"] },
+  fluence: { name: "Fluence", displayTag: "Fluence", aliases: ["Fluence"] },
 };
 
 /**
@@ -83,57 +90,32 @@ export const ENTITIES: Record<string, { name: string; displayTag: string | null;
  * 行业没有这个问题时可以留空数组。
  */
 export const IDENTITY_LEXICON: ReadonlyArray<{ id: string; name: string; patterns: RegExp[] }> = [
-  { id: "openai", name: "OpenAI", patterns: [/openai|chatgpt|\bgpt-?[o\d]|\bsora\b|\bcodex\b/i] },
-  { id: "anthropic", name: "Anthropic", patterns: [/anthropic|\bclaude\b/i, /\b(?:opus|sonnet|haiku)\s*\d+(?:[.\-]\d+)*\b/i, /\bfable\s*\d+(?:[.\-]\d+)*\b|\bmythos\b/i] },
-  { id: "google", name: "Google / Gemini", patterns: [/google|deepmind|\bgemini\b|notebooklm|\bveo\s?\d|\bAlphaFold\b|\bAMIE\b/i] },
-  { id: "deepseek", name: "DeepSeek", patterns: [/deepseek|深度求索/i] },
-  { id: "xai", name: "xAI / Grok", patterns: [/\bxai\b|\bgrok\b/i] },
-  { id: "meta", name: "Meta / Llama", patterns: [/\bMeta\b/, /\bmeta\s?ai\b|\bllama\b/i] },
-  { id: "microsoft", name: "Microsoft / Copilot", patterns: [/microsoft|copilot|微软/i] },
-  { id: "nvidia", name: "NVIDIA", patterns: [/nvidia|英伟达|\bnemotron\b|\bnemo\b|\bblackwell\b|\brubin(?:\s+ultra)?\b|\bcuda\b/i] },
-  { id: "qwen", name: "千问 Qwen", patterns: [/\bqwen|通义|千问/i] },
-  { id: "hugging-face", name: "Hugging Face", patterns: [/hugging\s?face/i] },
-  { id: "cursor", name: "Cursor", patterns: [/\bCursor\b/] },
-  { id: "kimi", name: "Kimi / 月之暗面", patterns: [/\bkimi\b|月之暗面|\bmoonshot\s?ai\b/i] },
-  { id: "openrouter", name: "OpenRouter", patterns: [/openrouter/i] },
-  { id: "minimax", name: "MiniMax", patterns: [/minimax/i] },
-  { id: "zhipu", name: "智谱 GLM", patterns: [/智谱|\bglm-?[4-9]/i] },
-  { id: "hunyuan", name: "腾讯混元", patterns: [/混元|hunyuan/i] },
-  { id: "doubao", name: "字节豆包", patterns: [/豆包|doubao|字节跳动|bytedance/i] },
-  { id: "mistral", name: "Mistral", patterns: [/mistral/i] },
-  { id: "perplexity", name: "Perplexity", patterns: [/\bPerplexity\b/] },
-  { id: "runway", name: "Runway", patterns: [/\brunway\b/i] },
-  { id: "suno", name: "Suno", patterns: [/\bsuno\b/i] },
-  { id: "midjourney", name: "Midjourney", patterns: [/midjourney/i] },
-  { id: "stability-ai", name: "Stability AI", patterns: [/stability\s?ai/i] },
-  { id: "elevenlabs", name: "ElevenLabs", patterns: [/eleven\s?labs/i] },
-  { id: "vllm", name: "vLLM", patterns: [/\bvllm\b/i] },
-  { id: "ollama", name: "Ollama", patterns: [/\bollama\b/i] },
-  { id: "windsurf", name: "Windsurf", patterns: [/windsurf/i] },
-  { id: "devin", name: "Devin", patterns: [/\bdevin\b/i] },
-  { id: "manus", name: "Manus", patterns: [/\bmanus\b/i] },
-  { id: "apple", name: "Apple AI", patterns: [/\bapple\s?(intelligence|silicon|ai)\b|苹果(智能|\s?AI)/i] },
-  { id: "amazon", name: "Amazon / AWS", patterns: [/amazon|\baws\b|亚马逊/i] },
-  { id: "baidu", name: "百度文心", patterns: [/百度|baidu|文心|\bernie\s?bot\b/i] },
+  { id: "catl", name: "宁德时代", patterns: [/宁德时代|\bCATL\b/i] },
+  { id: "byd", name: "比亚迪", patterns: [/比亚迪|\bBYD\b/i] },
+  { id: "eve", name: "亿纬锂能", patterns: [/亿纬锂能|\bEVE\s?(Energy|Battery)|亿纬动力/i] },
+  { id: "hithium", name: "海辰储能", patterns: [/海辰储能|\bhithium\b/i] },
+  { id: "rept", name: "瑞浦兰钧", patterns: [/瑞浦兰钧|\brept\b|\brepton\b/i] },
+  { id: "gotion", name: "国轩高科", patterns: [/国轩高科|\bgotion\b/i] },
+  { id: "calb", name: "中创新航", patterns: [/中创新航|\bcalb\b/i] },
+  { id: "pilontech", name: "派能科技", patterns: [/派能科技|\bpylontech\b/i] },
+  { id: "sungrow", name: "阳光电源", patterns: [/阳光电源|\bsungrow\b/i] },
+  { id: "huawei-digital-power", name: "华为数字能源", patterns: [/华为(数字能源)?|\bhuawei( digital power)?\b/i] },
+  { id: "tesla-energy", name: "特斯拉储能", patterns: [/特斯拉|\btesla\b|\bmegapack\b|\bpowerwall\b|\bautobidder\b/i] },
+  { id: "fluence", name: "Fluence", patterns: [/fluence(\s?energy)?/i] },
 ];
 
-/** 这些域名上的文章，发布方就是对应的公司（托管平台如 GitHub、arXiv 不算）。 */
+/**
+ * 这些域名上的文章，发布方就是对应的公司（托管平台如 GitHub、arXiv 不算）。
+ * 待核实后补充：亿纬锂能、瑞浦兰钧、国轩高科、中创新航、派能科技、海辰储能的官网域名。
+ */
 export const PUBLISHER_DOMAINS: ReadonlyArray<{ entityId: string; domains: readonly string[] }> = [
-  { entityId: "openai", domains: ["openai.com"] },
-  { entityId: "anthropic", domains: ["anthropic.com", "claude.com"] },
-  { entityId: "google", domains: ["deepmind.google", "ai.google", "blog.google"] },
-  { entityId: "deepseek", domains: ["deepseek.com"] },
-  { entityId: "xai", domains: ["x.ai"] },
-  { entityId: "meta", domains: ["ai.meta.com"] },
-  { entityId: "microsoft", domains: ["microsoft.com"] },
-  { entityId: "nvidia", domains: ["nvidia.com"] },
-  { entityId: "qwen", domains: ["qwen.ai"] },
-  { entityId: "cursor", domains: ["cursor.com"] },
-  { entityId: "openrouter", domains: ["openrouter.ai"] },
+  { entityId: "catl", domains: ["catl.com"] },
+  { entityId: "byd", domains: ["byd.com"] },
+  { entityId: "tesla-energy", domains: ["tesla.com"] },
+  { entityId: "fluence", domains: ["fluenceenergy.com"] },
+  { entityId: "sungrow", domains: ["sungrowpower.com"] },
+  { entityId: "huawei-digital-power", domains: ["huawei.com"] },
 ];
 
 /** 原文里的这些写法也算提到了对应公司。 */
-export const IDENTITY_CONTEXT_ALIASES: ReadonlyArray<{ entityId: string; pattern: RegExp }> = [
-  { entityId: "meta", pattern: /@AIatMeta\b/i },
-  { entityId: "zhipu", pattern: /\bZhipu(?:\s+AI\b|['’]s\b)/i },
-];
+export const IDENTITY_CONTEXT_ALIASES: ReadonlyArray<{ entityId: string; pattern: RegExp }> = [];
