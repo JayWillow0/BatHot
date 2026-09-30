@@ -3,7 +3,10 @@
 name: bathot-ind
 
 x-app: &app
-  build: .
+  build:
+    context: .
+    args:
+      SITE: ind
   image: bathot-ind-app
   env_file: .env
   restart: unless-stopped
@@ -25,7 +28,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: bathot
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aihot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bathot}
       POSTGRES_DB: bathot
     volumes:
       - db:/var/lib/postgresql/data

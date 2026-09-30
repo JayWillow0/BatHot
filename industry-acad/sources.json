@@ -1,0 +1,1123 @@
+{
+  "$comment": "BatHot Acad（电池学术资产情报）种子信源：首次启动时导入（scripts/seed.ts），已存在的不会被覆盖。之后在后台“信源”里增删改。字段说明见 docs/customize.md。可达性实测记录见 BatHot/docs/source-verification.md。",
+  "sources": [
+    {
+      "id": "rss-arxiv-battery",
+      "name": "arXiv · battery（physics.app-ph）",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "http://export.arxiv.org/api/query?search_query=cat:physics.app-ph+AND+all:battery&sortBy=submittedDate&sortOrder=descending&max_results=50",
+        "_aihot": {
+          "initialBackfillLimit": 10
+        }
+      },
+      "tier": "T1_5",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "预印本",
+        "Atom"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-nature-energy",
+      "name": "Nature Energy",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.nature.com/nenergy.rss",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-joule",
+      "name": "Joule",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/25424351",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-jps",
+      "name": "Journal of Power Sources",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/03787753",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-jestorage",
+      "name": "Journal of Energy Storage",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/2352152X",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-applied-energy",
+      "name": "Applied Energy",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/03062619",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-electrochimica-acta",
+      "name": "Electrochimica Acta",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/00134686",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-openalex-battery",
+      "name": "OpenAlex · battery/lithium 新文献流",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.openalex.org/works?filter=title.search:battery%7Clithium&sort=publication_date:desc&per-page=20&mailto=bathot-acad%40example.com",
+        "itemsPath": "results",
+        "titlePaths": [
+          "display_name"
+        ],
+        "publishedAtPath": "publication_date",
+        "externalIdPath": "id",
+        "urlTemplate": "https://doi.org/{doi}",
+        "urlTemplateFallback": "{raw:id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "文献索引"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-zenodo-battery",
+      "name": "Zenodo · battery 数据与软件",
+      "kind": "json_list",
+      "config": {
+        "url": "https://zenodo.org/api/records?q=%28battery+OR+lithium%29+AND+access_right%3Aopen&sort=most_recent&size=20",
+        "itemsPath": "hits.hits",
+        "titlePaths": [
+          "metadata.title"
+        ],
+        "summaryPaths": [
+          "metadata.description"
+        ],
+        "publishedAtPath": "created",
+        "externalIdPath": "id",
+        "urlTemplate": "https://zenodo.org/records/{id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "数据仓库"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-figshare-battery",
+      "name": "Figshare · battery 数据",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.figshare.com/v2/articles?search=battery&page_size=20",
+        "titlePaths": [
+          "title"
+        ],
+        "summaryPaths": [
+          "description"
+        ],
+        "publishedAtPath": "published_date",
+        "externalIdPath": "id",
+        "urlTemplate": "{raw:url_public_html}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 180,
+      "tags": [
+        "数据仓库"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-hf-batterydata",
+      "name": "Hugging Face · batterydata 组织",
+      "kind": "json_list",
+      "config": {
+        "url": "https://hf-mirror.com/api/datasets?author=batterydata&sort=lastModified&limit=20",
+        "titlePaths": [
+          "id"
+        ],
+        "publishedAtPath": "lastModified",
+        "externalIdPath": "_id",
+        "urlTemplate": "https://huggingface.co/datasets/{id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 720,
+      "tags": [
+        "数据仓库",
+        "镜像降级"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-pybamm-releases",
+      "name": "PyBaMM Releases",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.github.com/repos/pybamm-team/PyBaMM/releases?per_page=10",
+        "titlePaths": [
+          "name"
+        ],
+        "publishedAtPath": "published_at",
+        "externalIdPath": "id",
+        "urlTemplate": "{raw:html_url}",
+        "requireBoolean": {
+          "path": "draft",
+          "equals": false
+        },
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": true,
+      "owner_entity_id": "pybamm",
+      "participation_mode": "editorial",
+      "interval_minutes": 240,
+      "tags": [
+        "开源工具"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "json-liionpack-releases",
+      "name": "liionpack Releases",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.github.com/repos/pybamm-team/liionpack/releases?per_page=10",
+        "titlePaths": [
+          "name"
+        ],
+        "publishedAtPath": "published_at",
+        "externalIdPath": "id",
+        "urlTemplate": "{raw:html_url}",
+        "requireBoolean": {
+          "path": "draft",
+          "equals": false
+        },
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": true,
+      "owner_entity_id": "pybamm",
+      "participation_mode": "editorial",
+      "interval_minutes": 240,
+      "tags": [
+        "开源工具"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ecm",
+      "name": "Energy Conversion and Management",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/01968904",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-cej",
+      "name": "Chemical Engineering Journal",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/13858947",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-etransportation",
+      "name": "eTransportation",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/25901168",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-energy",
+      "name": "Energy",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/03605442",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-esm",
+      "name": "Energy Storage Materials",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/24058297",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-jenergychem",
+      "name": "Journal of Energy Chemistry",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/20954956",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-renewable-energy",
+      "name": "Renewable Energy",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/09601481",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-rser",
+      "name": "Renewable and Sustainable Energy Reviews",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/13640321",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ijhe",
+      "name": "International Journal of Hydrogen Energy",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/03603199",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ces",
+      "name": "Chemical Engineering Science",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/00092509",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-cce",
+      "name": "Computers & Chemical Engineering",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/00981354",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-nano-energy",
+      "name": "Nano Energy",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://rss.sciencedirect.com/publication/science/22112855",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-nature-catalysis",
+      "name": "Nature Catalysis",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.nature.com/natcatal.rss",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-nature-comms",
+      "name": "Nature Communications",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.nature.com/ncomms.rss",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-aem",
+      "name": "Advanced Energy Materials",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://onlinelibrary.wiley.com/feed/16146840/most-recent",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-am",
+      "name": "Advanced Materials",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://onlinelibrary.wiley.com/feed/15214095/most-recent",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-aichej",
+      "name": "AIChE Journal",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://onlinelibrary.wiley.com/feed/15475905/most-recent",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-fuel-cells",
+      "name": "Fuel Cells",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://onlinelibrary.wiley.com/feed/16156854/most-recent",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-acs-catalysis",
+      "name": "ACS Catalysis",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/21555435/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-acs-energy-lett",
+      "name": "ACS Energy Letters",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/23808195/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-chem-reviews",
+      "name": "Chemical Reviews",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/00092665/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-energy-fuels",
+      "name": "Energy & Fuels",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/08870624/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-iecr",
+      "name": "Industrial & Engineering Chemistry Research",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/08885885/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-ees",
+      "name": "Energy & Environmental Science",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/17545706/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-jmca",
+      "name": "Journal of Materials Chemistry A",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/20507496/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-ijge",
+      "name": "International Journal of Green Energy",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/15435075/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "cr-jes",
+      "name": "Journal of The Electrochemical Society",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.crossref.org/journals/19457111/works?sort=published&order=desc&rows=20&select=title,DOI,URL,published&mailto=bathot-acad%40example.com",
+        "itemsPath": "message.items",
+        "titlePaths": [
+          "title.0"
+        ],
+        "publishedAtPath": "published.date-time",
+        "externalIdPath": "DOI",
+        "urlTemplate": "{raw:URL}",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊",
+        "Crossref"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "oa-multiphysics",
+      "name": "关键词流·多物理场模型",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.openalex.org/works?filter=title.search:lithium%7Cbattery,title.search:multiphysics%7Cmulti%20physics%7Celectrochemical%20thermal%7Cthermal%20model%7Cthermal%20modeling%7Cthermal%20modelling%7Cthermal%20simulation%7Cmechanical%20model%7Cpseudo%20two%20dimensional%7CP2D%7Ccoupled%20electrochemical&sort=publication_date:desc&per-page=20&mailto=bathot-acad%40example.com",
+        "itemsPath": "results",
+        "titlePaths": [
+          "display_name"
+        ],
+        "publishedAtPath": "publication_date",
+        "externalIdPath": "id",
+        "urlTemplate": "https://doi.org/{doi}",
+        "urlTemplateFallback": "{raw:id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "关键词流"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "oa-sox-lifetime",
+      "name": "关键词流·SOX 与寿命预测",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.openalex.org/works?filter=title.search:lithium%7Cbattery,title.search:state%20of%20health%7Cstate%20of%20charge%7Cstate%20of%20energy%7CSOH%7CSOC%7CSOE%7CRUL%7Cremaining%20useful%7Ccycle%20life%7Clifetime%20prediction%7Caging%20prediction%7Cageing%20prediction%7Cdegradation%20prediction%7Ccapacity%20prediction&sort=publication_date:desc&per-page=20&mailto=bathot-acad%40example.com",
+        "itemsPath": "results",
+        "titlePaths": [
+          "display_name"
+        ],
+        "publishedAtPath": "publication_date",
+        "externalIdPath": "id",
+        "urlTemplate": "https://doi.org/{doi}",
+        "urlTemplateFallback": "{raw:id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "关键词流"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "oa-design-optimization",
+      "name": "关键词流·设计优化与参数辨识",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.openalex.org/works?filter=title.search:lithium%7Cbattery,title.search:design%20optimization%7Coptimal%20design%7Celectrode%20design%7Ccell%20design%7Cparameter%20identification%7Cparameter%20estimation%7Ctopology%20optimization%7Celectrode%20structure&sort=publication_date:desc&per-page=20&mailto=bathot-acad%40example.com",
+        "itemsPath": "results",
+        "titlePaths": [
+          "display_name"
+        ],
+        "publishedAtPath": "publication_date",
+        "externalIdPath": "id",
+        "urlTemplate": "https://doi.org/{doi}",
+        "urlTemplateFallback": "{raw:id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "关键词流"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "gh-battery-agents",
+      "name": "GitHub·电池与能源 Agent 工具",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.github.com/search/repositories?q=battery+agent+in:name,description&sort=updated&order=desc&per_page=15",
+        "itemsPath": "items",
+        "titlePaths": [
+          "full_name"
+        ],
+        "summaryPaths": [
+          "description"
+        ],
+        "publishedAtPath": "pushed_at",
+        "externalIdPath": "id",
+        "urlTemplate": "{raw:html_url}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 240,
+      "tags": [
+        "agent工具",
+        "GitHub"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "gh-battery-sim-agent",
+      "name": "Battery-Sim-Agent Releases",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.github.com/repos/opqrst-chen/Battery-Sim-Agent/releases?per_page=10",
+        "titlePaths": [
+          "name"
+        ],
+        "publishedAtPath": "published_at",
+        "externalIdPath": "id",
+        "urlTemplate": "{raw:html_url}",
+        "requireBoolean": {
+          "path": "draft",
+          "equals": false
+        },
+        "_aihot": {
+          "initialBackfillLimit": 3
+        }
+      },
+      "tier": "T1",
+      "first_party": true,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 240,
+      "tags": [
+        "agent工具",
+        "KDD2026"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    }
+  ]
+}

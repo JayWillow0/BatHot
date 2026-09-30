@@ -1,0 +1,374 @@
+{
+  "exportedAt": "2026-09-30",
+  "groups": [
+    {
+      "key": "company",
+      "name": "机构与平台",
+      "blurb": "按机构与平台追踪：工具、数据与研究的据点"
+    },
+    {
+      "key": "field",
+      "name": "研究方向",
+      "blurb": "按研究主题深挖：老化预测、电化学建模、热与安全……"
+    },
+    {
+      "key": "genre",
+      "name": "内容形态",
+      "blurb": "按内容类型浏览：论文、数据集、工具、基准……"
+    }
+  ],
+  "topics": [
+    {
+      "slug": "pybamm",
+      "name": "PyBaMM",
+      "group": "company",
+      "entityId": "pybamm",
+      "tags": [
+        "PyBaMM",
+        "entity:pybamm"
+      ],
+      "definition": "PyBaMM 开源电化学建模框架的全部动态：版本发布、新模型与参数集、教程与社区进展。",
+      "related": [
+        "comsol",
+        "electrochemical-modeling",
+        "tools"
+      ]
+    },
+    {
+      "slug": "comsol",
+      "name": "COMSOL",
+      "group": "company",
+      "entityId": "comsol",
+      "tags": [
+        "COMSOL",
+        "entity:comsol"
+      ],
+      "definition": "COMSOL Multiphysics 的电池相关动态：版本更新、电池模块功能、电化学与热耦合仿真能力。",
+      "related": [
+        "pybamm",
+        "electrochemical-modeling",
+        "thermal"
+      ]
+    },
+    {
+      "slug": "battery-archive",
+      "name": "Battery Archive",
+      "group": "company",
+      "entityId": "battery-archive",
+      "tags": [
+        "Battery Archive",
+        "entity:battery-archive"
+      ],
+      "definition": "Battery Archive 数据平台的动态：新收录数据集、接口与工具更新。",
+      "related": [
+        "datasets",
+        "aging-prediction"
+      ]
+    },
+    {
+      "slug": "faraday-institution",
+      "name": "Faraday Institution",
+      "group": "company",
+      "entityId": "faraday-institution",
+      "tags": [
+        "Faraday Institution",
+        "entity:faraday-institution"
+      ],
+      "definition": "英国法拉第研究所的电池研究动态：项目成果、研究报告与产业转化。",
+      "related": [
+        "safety",
+        "research-papers"
+      ]
+    },
+    {
+      "slug": "nrel",
+      "name": "NREL",
+      "group": "company",
+      "entityId": "nrel",
+      "tags": [
+        "NREL",
+        "entity:nrel"
+      ],
+      "definition": "美国国家可再生能源实验室的电池研究动态：老化与快充研究、数据发布与工具。",
+      "related": [
+        "datasets",
+        "fast-charging"
+      ]
+    },
+    {
+      "slug": "aging-prediction",
+      "name": "老化预测",
+      "group": "field",
+      "tags": [
+        "老化预测"
+      ],
+      "definition": "电池老化与寿命预测：容量衰减建模、循环寿命早期预测、机器学习方法与不确定性。",
+      "related": [
+        "soh-estimation",
+        "ml-methods",
+        "calendar-aging"
+      ]
+    },
+    {
+      "slug": "soh-estimation",
+      "name": "SOH/SOC 估计",
+      "group": "field",
+      "tags": [
+        "SOH/SOC估计"
+      ],
+      "definition": "健康状态与荷电状态估计：特征工程、在线估计算法、BMS 可部署方案。",
+      "related": [
+        "aging-prediction",
+        "bms",
+        "eis"
+      ]
+    },
+    {
+      "slug": "electrochemical-modeling",
+      "name": "电化学建模",
+      "group": "field",
+      "tags": [
+        "电化学建模"
+      ],
+      "definition": "机理模型这条线：P2D/DFN、SPM/SPMe、等效电路、参数辨识与可辨识性、模型降阶。",
+      "related": [
+        "pybamm",
+        "comsol",
+        "thermal"
+      ]
+    },
+    {
+      "slug": "thermal",
+      "name": "热模型与热管理",
+      "group": "field",
+      "tags": [
+        "热模型",
+        "热管理"
+      ],
+      "definition": "电池热建模与热管理：生热机理、温度场仿真、包级与系统级热设计、热-电化学耦合。",
+      "related": [
+        "electrochemical-modeling",
+        "runaway"
+      ]
+    },
+    {
+      "slug": "runaway",
+      "name": "热失控与安全",
+      "group": "field",
+      "tags": [
+        "热失控",
+        "安全"
+      ],
+      "definition": "热失控机理与安全边界：触发机制、蔓延抑制、安全建模与测试标准。",
+      "related": [
+        "thermal",
+        "fast-charging"
+      ]
+    },
+    {
+      "slug": "fast-charging",
+      "name": "快充与析锂",
+      "group": "field",
+      "tags": [
+        "快充/析锂",
+        "析锂"
+      ],
+      "definition": "快充这条线：析锂机理与检测、充电策略优化、快充寿命权衡。",
+      "related": [
+        "runaway",
+        "aging-prediction"
+      ]
+    },
+    {
+      "slug": "eis",
+      "name": "EIS 与诊断",
+      "group": "field",
+      "tags": [
+        "EIS"
+      ],
+      "definition": "电化学阻抗谱与诊断方法：EIS 建模、DRT 分析、故障与退化模式识别。",
+      "related": [
+        "soh-estimation",
+        "aging-prediction"
+      ]
+    },
+    {
+      "slug": "materials",
+      "name": "材料",
+      "group": "field",
+      "tags": [
+        "材料",
+        "LFP",
+        "钠电",
+        "固态"
+      ],
+      "definition": "与衰减和建模相关的材料研究：LFP 与LMFP、钠电、固态、正负极与电解液。",
+      "related": [
+        "aging-prediction",
+        "research-papers"
+      ]
+    },
+    {
+      "slug": "recycling",
+      "name": "回收与梯次",
+      "group": "field",
+      "tags": [
+        "回收/梯次",
+        "梯次利用"
+      ],
+      "definition": "电池回收与梯次利用：退役电芯再利用、余能评估、梯次场景的老化规律。",
+      "related": [
+        "aging-prediction",
+        "ess-applications"
+      ]
+    },
+    {
+      "slug": "ess-applications",
+      "name": "储能应用",
+      "group": "field",
+      "tags": [
+        "储能应用"
+      ],
+      "definition": "储能场景的电池研究：日历老化与部分循环、实站数据、电网工况下的寿命验证。",
+      "related": [
+        "aging-prediction",
+        "calendar-aging"
+      ]
+    },
+    {
+      "slug": "calendar-aging",
+      "name": "日历老化",
+      "group": "field",
+      "tags": [
+        "日历老化",
+        "循环老化"
+      ],
+      "definition": "日历与循环老化的解耦：存储条件影响、机理路径、储能工况下的占比。",
+      "related": [
+        "ess-applications",
+        "aging-prediction"
+      ]
+    },
+    {
+      "slug": "ml-methods",
+      "name": "机器学习方法",
+      "group": "field",
+      "tags": [
+        "机器学习",
+        "深度学习",
+        "不确定性量化"
+      ],
+      "definition": "电池领域的机器学习：特征表示、小样本与迁移、不确定性量化、大模型与文献挖掘。",
+      "related": [
+        "aging-prediction",
+        "physics-informed"
+      ]
+    },
+    {
+      "slug": "physics-informed",
+      "name": "物理信息方法",
+      "group": "field",
+      "tags": [
+        "物理信息"
+      ],
+      "definition": "物理与数据的融合：PINN、物理约束损失、机理模型与数据驱动混合、数字孪生。",
+      "related": [
+        "ml-methods",
+        "electrochemical-modeling"
+      ]
+    },
+    {
+      "slug": "bms",
+      "name": "BMS",
+      "group": "field",
+      "tags": [
+        "BMS"
+      ],
+      "definition": "电池管理系统相关研究：状态估计算法的车载部署、均衡、云端电池管理。",
+      "related": [
+        "soh-estimation",
+        "ess-applications"
+      ]
+    },
+    {
+      "slug": "research-papers",
+      "name": "论文",
+      "group": "genre",
+      "tags": [
+        "老化预测",
+        "电化学建模",
+        "热模型"
+      ],
+      "definition": "值得读的研究论文与预印本：方法、数据与结论的精选解读。",
+      "related": [
+        "datasets",
+        "benchmarks"
+      ]
+    },
+    {
+      "slug": "datasets",
+      "name": "数据集",
+      "group": "genre",
+      "tags": [
+        "数据集"
+      ],
+      "definition": "公开数据集的发布记录：循环老化、工况数据、文献语料与基准数据。",
+      "related": [
+        "benchmarks",
+        "ml-methods"
+      ]
+    },
+    {
+      "slug": "tools",
+      "name": "开源工具",
+      "group": "genre",
+      "tags": [
+        "开源工具"
+      ],
+      "definition": "开源工具的发布与更新：建模框架、仿真工具、数据管线与分析库。",
+      "related": [
+        "pybamm",
+        "comsol"
+      ]
+    },
+    {
+      "slug": "benchmarks",
+      "name": "基准评测",
+      "group": "genre",
+      "tags": [
+        "基准/评测"
+      ],
+      "definition": "方法对比的记录：同一数据集上的系统比较、评测协议与排行榜变化。",
+      "related": [
+        "datasets",
+        "research-papers"
+      ]
+    },
+    {
+      "slug": "reviews",
+      "name": "综述观点",
+      "group": "genre",
+      "tags": [
+        "综述/观点"
+      ],
+      "definition": "综述与观点文章：领域地图、方法论反思、被广泛引用的立场讨论。",
+      "related": [
+        "research-papers",
+        "academic-events"
+      ]
+    },
+    {
+      "slug": "academic-events",
+      "name": "会议动态",
+      "group": "genre",
+      "tags": [
+        "会议/动态"
+      ],
+      "definition": "学术动态：重要会议、奖项、基金、职位与研究机构新闻。",
+      "related": [
+        "reviews",
+        "faraday-institution"
+      ]
+    }
+  ]
+}

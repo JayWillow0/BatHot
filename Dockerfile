@@ -8,15 +8,18 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 FROM base AS build
+# SITE selects which industry flavour is baked into the image: ind (BatHot) or acad (BatHot Acad).
 ARG NPM_REGISTRY=
+ARG SITE=ind
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/worker/package.json apps/worker/
 COPY packages/backend/package.json packages/backend/
 COPY packages/contracts/package.json packages/contracts/
-COPY industry/package.json industry/
+COPY industry-${SITE}/package.json industry/
 RUN npm ci --no-audit --no-fund ${NPM_REGISTRY:+--registry=$NPM_REGISTRY}
+COPY industry-${SITE}/ industry/
 COPY . .
 RUN npm run build -w @aihot/web && npm prune --omit=dev --no-audit --no-fund
 
