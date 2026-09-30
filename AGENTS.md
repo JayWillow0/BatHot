@@ -95,5 +95,6 @@ DATABASE_URL=postgres://…/bathot_test npm test
 | 日期 | 文件 | 原因 |
 |---|---|---|
 | 2026-09-30 | 两站 `database/migrations/0039_bathot_conservative_budgets.sql`（新增文件，未改上游） | 保守预算熔断（LiuYang 指示）：llm 60/分·1200/时·3000/天，embedding 30/分·600/时·1500/天，覆盖上游 0036 的宽松默认（40000/天）。起站时随 migrate.ts 自动生效；日常调整走后台「设置 → 预算」 |
-| 2026-09-30 | `docker-compose*.yml`（DATABASE_URL、POSTGRES_USER/DB、healthcheck、image 名）、`.env.example`（DATABASE_URL 注释示例） | 数据库用户/密码默认值/库名由 `aihot` 统一改为 `bathot`（LiuYang 指示）。注意 `.github/workflows/check.yml` 仍有 3 处 aihot 数据库引用 + 信源数断言 `^18$`，属 CI/CD 红线未改——本地部署不跑 Actions；将来若推到自有 GitHub 跑 CI，需 LiuYang 确认后同步修改 |
+| 2026-09-30 | `docker-compose*.yml`（DATABASE_URL、POSTGRES_USER/DB、healthcheck、image 名）、`.env.example`（DATABASE_URL 注释示例） | 数据库用户/密码默认值/库名由 `aihot` 统一改为 `bathot`（LiuYang 指示） |
+| 2026-09-30 | `.github/workflows/check.yml`、`tests/analyze.test.ts`、`tests/analyze-shutdown.test.ts` | CI 根除修复（LiuYang 指示）：数据库引用 aihot→bathot/bathot_ci、信源断言 ^18$→^9$（ind 种子数）、Typecheck 步骤改 `scripts/check-both.sh`（双配置）；测试素材/mock 从 AI 行业成套换为储能行业（itemType、标签、实体、断言），本地 151/151 通过 |
 | 2026-09-30 | 仓库结构重构：`industry/` → `industry-ind/` + `industry-acad/`，Dockerfile 加 `ARG SITE`，`docker-compose.acad.yml` 新增，`apps/web` 三处 AI 残留文案动态化（topics/hot 路由），`industry-*/brand/` 全套替换为 BatHot 电池主题品牌（logo/图标/报头字重生成） | LiuYang 指示：单仓库双站独立演进、去 AIHOT 品牌与文案残留 |
