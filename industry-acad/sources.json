@@ -1118,6 +1118,35 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
+    },
+    {
+      "id": "oa-thermal-safety",
+      "name": "关键词流·热失控与热安全",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.openalex.org/works?filter=title.search:lithium%7Cbattery,title.search:thermal%20runaway%7Cthermal%20abuse%7Cthermal%20safety%7Cthermal%20propagation&sort=publication_date:desc&per-page=20&mailto=bathot-acad%40example.com",
+        "itemsPath": "results",
+        "titlePaths": [
+          "display_name"
+        ],
+        "publishedAtPath": "publication_date",
+        "externalIdPath": "id",
+        "urlTemplate": "https://doi.org/{doi}",
+        "urlTemplateFallback": "{raw:id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "关键词流"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
     }
   ]
 }

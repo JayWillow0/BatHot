@@ -46,7 +46,7 @@
 - **Battery Archive 更新页**：站点可达但为 JS 壳（10KB HTML），无静态列表可抓；数据本体注册制。暂不入。
 - **Semantic Scholar / Crossref 全文搜索**：OpenAlex 已覆盖新文献流，冗余，暂不加（Crossref 按 ISSN 的期刊流除外，见下）。
 
-## 2026-09-30 追加：关键词流与 agent 工具流（5 条，acad 信源 40 → 45）
+## 2026-09-30 追加：关键词流与 agent 工具流（初版 5 条，acad 信源 40 → 45；2026-09-30 晚追加热失控流后 46）
 
 LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复合 filter：`title.search:电池域词 AND title.search:方向词`，逗号 AND / 竖线 OR，实测语法正确解析）：
 
@@ -56,6 +56,7 @@ LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复
 | oa-sox-lifetime | SOX 与寿命预测 | state of health/charge/energy、SOH/SOC/SOE/RUL、cycle life、lifetime/aging/degradation/capacity prediction | 🟢 命中 90 |
 | oa-design-optimization | 设计优化与参数辨识 | design optimization / optimal design / electrode design / cell design / parameter identification/estimation / topology optimization | 🟢 命中 95 |
 | gh-battery-agents | 电池与能源 Agent 工具发现 | GitHub Search `battery agent in:name,description`，按更新排序 | 🟢 total 604；注意 "batteries-included" 类软件术语会混入，靠预筛拦截 |
+| oa-thermal-safety | 热失控与热安全 | thermal runaway / thermal abuse / thermal safety / thermal propagation（LiuYang 2026-09-30 指示新增；预测/模型类标题含 thermal runaway 自动覆盖） | 🟢 命中 3763 |
 | gh-battery-sim-agent | Battery-Sim-Agent releases | opqrst-chen/Battery-Sim-Agent（KDD 2026：LLM-Agent 驱动 PyBaMM 逆向参数估计，MIT，22★，LiuYang 提供） | 🟢 仓库经网页核实存在；本机 api.github.com 匿名限流 60/h 偶发 403，服务器配 `GITHUB_TOKEN` 后稳定 |
 
 注意：
