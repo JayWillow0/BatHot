@@ -38,7 +38,7 @@ BatHot/                   # git 仓库根（独立演进，含完整历史）
 ## 端口与实例
 
 - ind：`docker compose up -d --build`（project `bathot-ind`，`PORT=3100`）
-- acad：`docker compose -f docker-compose.acad.yml up -d --build`（project `bathot-acad`，`PORT=3200`）
+- acad：`docker compose --env-file .env.acad -f docker-compose.acad.yml up -d --build`（project `bathot-acad`，`PORT=3200`）
 - 两站 `.env` / `.env.acad` 各自独立，密钥互不共用；数据库容器不对外开端口，实例间天然隔离。
 
 ## 密钥纪律（红线）

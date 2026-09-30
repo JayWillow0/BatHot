@@ -1,6 +1,7 @@
 # BatHot Acad (academic flavour). Run from the repo root:
-#   docker compose -f docker-compose.acad.yml up -d --build   → http://localhost:3200   (admin at /admin)
-# Uses .env.acad (its own secrets and PORT=3200); project/image names are separate from the ind stack.
+#   docker compose --env-file .env.acad -f docker-compose.acad.yml up -d --build   → http://localhost:3200   (admin at /admin)
+# --env-file .env.acad is REQUIRED: compose variable interpolation (${POSTGRES_PASSWORD}, ${PORT})
+# only reads the root .env by default; env_file below only injects runtime env into containers.
 name: bathot-acad
 
 x-app: &app

@@ -19,7 +19,7 @@ docker compose up -d --build
 # acad 站（注意 -f 参数）
 cp .env .env.acad                   # 或再跑一次 init-env 生成独立密钥
 # 编辑 .env.acad：密钥独立，PORT=3200
-docker compose -f docker-compose.acad.yml up -d --build
+docker compose --env-file .env.acad -f docker-compose.acad.yml up -d --build
 ```
 
 - 站点：http://localhost:3100（ind）/ http://localhost:3200（acad），后台在 `/admin`。
@@ -33,14 +33,14 @@ docker compose -f docker-compose.acad.yml up -d --build
 docker compose up -d / down / restart / logs -f --tail 100 api worker web
 
 # acad（全部加 -f docker-compose.acad.yml）
-docker compose -f docker-compose.acad.yml logs -f --tail 100 worker
+docker compose --env-file .env.acad -f docker-compose.acad.yml logs -f --tail 100 worker
 
 # 更新代码后重建（acad 同理加 -f）
 docker compose up -d --build
 
 # 手动备份
 docker compose exec -T db pg_dump -U bathot bathot | gzip > docs/backup-ind-$(date +%F).sql.gz
-docker compose -f docker-compose.acad.yml exec -T db pg_dump -U bathot bathot | gzip > docs/backup-acad-$(date +%F).sql.gz
+docker compose --env-file .env.acad -f docker-compose.acad.yml exec -T db pg_dump -U bathot bathot | gzip > docs/backup-acad-$(date +%F).sql.gz
 ```
 
 数据库用户/库名为 `bathot`。PostgreSQL 数据卷首次初始化后用户名/库名固定；改名需 `down -v` 删卷重建（丢数据，先备份）。
