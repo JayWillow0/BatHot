@@ -1,41 +1,99 @@
-# 给 Agent 的说明
+# BatHot 项目规范
 
-这是一个行业热点网站的框架：采集信源、用模型筛选和写作、归组事件、出日报，并通过网站、RSS、公开 API 和 MCP 对外提供。默认配置是一个 AI 行业的示例站。先读 README，再按任务读 `docs/` 里对应的文档。
+基于 [KKKKhazix/AIHOT](https://github.com/KKKKhazix/AIHOT) 框架改造的电池行业双分站，本机 Docker 部署。**2026-09-30 起单 git 仓库独立演进**（不再拉取上游，remote 保留作参考）。
 
-## 最常见的任务：改成另一个行业
+| 站点 | 目录配置 | 地址 | mcpPrefix |
+|---|---|---|---|
+| BatHot（储能产业热点，主站） | `industry-ind/` | http://localhost:3100 | `bathot` |
+| BatHot Acad（电池学术资产情报，副站） | `industry-acad/` | http://localhost:3200 | `bathot-acad` |
 
-按 `docs/customize.md` 的顺序做。行业相关的一切都在 `industry/`：站名文案（`site.ts`）、分类标签（`taxonomy.ts`）、主题（`topics.json`）、示范信源（`sources.json`）、提示词（`prompts/`）、门槛（`selection.ts`）、模块开关（`features.ts`）、品牌（`brand/`）、条款页（`pages/`）。通常不需要改 `apps/` 和 `packages/`。
+## 目录结构
 
-这些事要问使用者本人，不要替他决定：站名；要盯哪些信源；什么消息重要、什么是噪声；分类怎么分；条款和隐私说明的内容（`industry/pages/` 是模板，上线前需要他本人确认）。
+```
+BatHot/                   # git 仓库根（独立演进，含完整历史）
+├── AGENTS.md             # 本文件（项目总规范）
+├── docs/                 # 运营文档：信源实测、部署手册、校准记录
+│   └── upstream/         # 上游 AIHOT 的原始文档（customize/sources/deploy 等，开发参考）
+├── apps/ packages/ database/ scripts/ tests/   # 核心代码（两站共享，改一处两站受益）
+├── industry-ind/         # ind 站定制（评分/taxonomy/sources/prompts/brand）
+├── industry-acad/        # acad 站定制
+├── docker-compose.yml         # ind 实例（project: bathot-ind，env_file: .env，SITE=ind）
+├── docker-compose.acad.yml    # acad 实例（project: bathot-acad，env_file: .env.acad，SITE=acad）
+└── industry -> industry-ind   # 本地开发 symlink（typecheck/脚本用；构建层不用它，见 Dockerfile）
+```
 
-改评分标准时保留原有结构（内容类型、五个维度加权、噪声压制、安全边界），替换的是“什么算重要”“什么算噪声”的例子。门槛要用使用者标注的样本重新校准（`docs/selection.md`），不要凭感觉改数字。
+规则：
 
-## 运行与检查
+- 两站差异只存在于 `industry-ind/`、`industry-acad/` 与两份 compose；其余任何文件改动对两站同时生效，动手前想清楚是否两站都要。
+- 构建时由 Dockerfile 的 `ARG SITE`（ind|acad）选择把哪份 industry 装进镜像；`industry` symlink 仅本地开发用（typecheck、nameplates 脚本），`.dockerignore` 已排除。
+- 上游文档在 `docs/upstream/`，其约定（评分结构、迁移规则、公开出口读取层等）继续遵守。
+- 换 industry 做本地检查：`scripts/check-both.sh`（自动切换 symlink 跑两轮 typecheck）。
 
-- Node.js 24 直接运行 TypeScript，后端没有构建步骤。npm workspaces：`apps/*`、`packages/*`、`industry`。
-- 本机运行和 Docker 见 `docs/deploy.md`。
-- 改完至少跑：
-  ```bash
-  npm run typecheck
-  DATABASE_URL=postgres://127.0.0.1:5432/<名字>_test npm test   # 空库，名字必须以 _test 或 _ci 结尾，先 node scripts/migrate.ts
-  npm run build -w @aihot/web && node --test apps/web/tests/*.test.ts
-  node scripts/smoke.ts --base http://localhost:3000             # 站点跑起来以后
-  ```
-- `tests/` 里部分测试用的是示例行业的分类、标签和公司，改了 `industry/taxonomy.ts` 后把这些例子换成新行业的对应项。
+## git 约定
 
-## 要守住的规则
+- 单仓库独立演进：定制与功能开发直接提交本地 `main`。
+- 上游 remote 保留但不 pull；偶尔看看上游修了什么值得 cherry-pick 的，自行判断。
+- 禁止 push 到上游（无权限，也不应尝试）。
 
-- 前端（`apps/web`）只通过 HTTP 读 `apps/api`，数据库、模型调用和密钥只在后端。
-- 所有公开出口都从 `packages/backend/src/publication/` 这一个读取层读，新增公开出口也一样。
-- 读者打开页面不触发模型调用；模型只在 worker 的任务里调用。
-- 付费请求都经过回执（`providers/receipts.ts`）和预算熔断，不要绕开。
-- 开发和测试时保持安全阀关闭：`COLLECT_ENABLED`、`MODEL_CALLS_ENABLED`、`FEISHU_*_ENABLED`、`INDEXNOW_SUBMIT_ENABLED`。测试不访问任何外部服务。
-- 信源默认只展示摘要和原文链接（`site_fulltext` 关）；只有来源明确允许时才打开全文。
-- 公开内容匿名，管理员和访客看到的一样；后台只允许管理员。
-- 数据库迁移只做向后兼容的增量，新迁移按编号加在 `database/migrations/` 末尾。
-- 不要提交 `.env`、密钥和 `.data/`。
-- 不要使用 AIHOT 的名字和 Logo。
+## 端口与实例
 
-## 写代码
+- ind：`docker compose up -d --build`（project `bathot-ind`，`PORT=3100`）
+- acad：`docker compose -f docker-compose.acad.yml up -d --build`（project `bathot-acad`，`PORT=3200`）
+- 两站 `.env` / `.env.acad` 各自独立，密钥互不共用；数据库容器不对外开端口，实例间天然隔离。
 
-匹配周围代码的写法、命名和注释密度。选能清楚解决问题的简单方案，只定义正在使用的抽象。验证改动涉及的重要行为，不为简单的样式改动写测试。
+## 密钥纪律（红线）
+
+- `.env` 与 `.env.acad` 只由 LiuYang 本人创建/修改（`node scripts/init-env.ts` 或手动），agent 不读、不写、不复制、不进日志。
+- 密钥不进 `docs/`、不进对话输出。
+- 付费采集 key（公众号极致了 `DAJIALA_KEY`、X `SOCIALDATA_API_KEY`、Jina）默认不启用；启用前先在后台「预算」设熔断。
+
+## 信源上架规则
+
+延续 batPaperGet registry（`/Users/jaywillowkk/MyCode/WebProject/batPaperGet/registry/schema.md`）的「先实测再录入」精神：
+
+1. 上架前先 curl 实测：RSS/Atom 返回有效 XML、web_list 选择器能选中条目、json_list 返回预期结构。
+2. 实测结果记入 `docs/source-verification.md`（日期、URL、结果、备注）。
+3. 不可达的信源不录入；走镜像/代理的降级方式必须注明。
+4. 日常信源增删调频在站点后台 `/admin` 信源页操作，**不回写** `industry-*/sources.json`（它们只是首次种子）。
+5. 本机网络已知限制：github.com 网页直连超时（api.github.com 可达）、huggingface.co 直连超时（hf-mirror.com 可达）、ACS/RSC/T&F 出版社站点被 WAF 拦（用 Crossref 按 ISSN 流替代）。
+
+## 与 batPaperGet registry 的联动
+
+- acad 站精选论文 → LiuYang 人工确认 → 按 registry `schema.md` 的 arXiv 闭环流程核实录入。
+- 禁止任何自动写 registry 的脚本；BatHot 侧不承诺 registry 的 `verified`/`confidence` 语义。
+
+## 验证命令（改动后必跑）
+
+```bash
+scripts/check-both.sh        # 两套 industry 配置各跑一轮 typecheck
+
+# 站点运行后
+node scripts/smoke.ts --base http://localhost:3100   # ind
+node scripts/smoke.ts --base http://localhost:3200   # acad
+
+# 测试套件（需本地可达的测试库，库名以 _test/_ci 结尾）
+DATABASE_URL=postgres://…/bathot_test npm test
+
+# 信源故障排查：后台 /admin 信源页看失败原因与连续失败标记
+```
+
+## 校准流程（运营期）
+
+1. 每站人工标 100–200 条 `gold.jsonl`。**acad 站注意**：batPaperGet `papers.yaml` 的 20 篇中只有部分是 LiuYang 本人定的精选标准，其余由千问检索补充——只能做参考种子，gold 标注一律以 LiuYang 本人判断为准，逐条重标。
+2. `node --env-file=.env scripts/eval-selection.ts --gold .data/gold.jsonl` 看准确率/查准/查全。
+3. 调 `industry-*/prompts/selection-score.md` 或 `industry-*/selection.ts` 门槛，复测。
+4. 校准记录（每次的门槛值与指标）追加到 `docs/calibration-log.md`。
+
+## 成本纪律
+
+- 单站首导约 930 次模型调用，双站翻倍；预算熔断已由 `database/migrations/0039` 设为保守值（llm 60/分·1200/时·3000/天）。
+- 每日模型调用量与付费采集消耗每周扫一眼后台。
+- DeepSeek 余额耗尽期间资料会标记 failed（不自动重试），充值后需后台 requeue；断网/关机自愈，无此问题。
+
+## 偏离上游记录
+
+| 日期 | 文件 | 原因 |
+|---|---|---|
+| 2026-09-30 | 两站 `database/migrations/0039_bathot_conservative_budgets.sql`（新增文件，未改上游） | 保守预算熔断（LiuYang 指示）：llm 60/分·1200/时·3000/天，embedding 30/分·600/时·1500/天，覆盖上游 0036 的宽松默认（40000/天）。起站时随 migrate.ts 自动生效；日常调整走后台「设置 → 预算」 |
+| 2026-09-30 | `docker-compose*.yml`（DATABASE_URL、POSTGRES_USER/DB、healthcheck、image 名）、`.env.example`（DATABASE_URL 注释示例） | 数据库用户/密码默认值/库名由 `aihot` 统一改为 `bathot`（LiuYang 指示）。注意 `.github/workflows/check.yml` 仍有 3 处 aihot 数据库引用 + 信源数断言 `^18$`，属 CI/CD 红线未改——本地部署不跑 Actions；将来若推到自有 GitHub 跑 CI，需 LiuYang 确认后同步修改 |
+| 2026-09-30 | 仓库结构重构：`industry/` → `industry-ind/` + `industry-acad/`，Dockerfile 加 `ARG SITE`，`docker-compose.acad.yml` 新增，`apps/web` 三处 AI 残留文案动态化（topics/hot 路由），`industry-*/brand/` 全套替换为 BatHot 电池主题品牌（logo/图标/报头字重生成） | LiuYang 指示：单仓库双站独立演进、去 AIHOT 品牌与文案残留 |

@@ -1,0 +1,85 @@
+# 信源可达性实测记录
+
+实测日期：2026-09-30。环境：本机（darwin，出站经 Clash 类代理，7890 端口）。规则见 AGENTS.md「信源上架规则」。
+
+## ind 站（BatHot 储能产业热点）
+
+| 信源 | 类型 | URL | 结果 | 备注 |
+|---|---|---|---|---|
+| Energy-Storage.News | rss | https://www.energy-storage.news/feed/ | 🟢 200，45 条 | |
+| Battery-News.de | rss | https://battery-news.de/feed/ | 🟢 200，10 条 | |
+| Battery Power Online | rss | https://www.batterypoweronline.com/feed/ | 🟢 200，7 条 | |
+| ESS News | rss | https://www.ess-news.com/feed/ | 🟢 200，9 条 | |
+| Faraday Institution | rss | https://www.faraday.ac.uk/feed/ | 🟢 200，10 条 | tier T1_5 |
+| 电池网·行业动态 | web_list | http://www.cbea.com/hydt/ | 🟢 200 | 选择器 `ul.list li.item` / `.title a`；https 443 不通，走 http |
+| 中国储能网 | web_list | https://www.escn.com.cn/ | 🟢 200 | 首页 `.touTiaoF li` 列表；`/news/` 路径 404；日期需后台试抓确认 |
+| 锂电网（li-b.cn） | rss | http://www.li-b.cn/feed.php | 🟢 200，10 条 | 用户提供域名；https 不通走 http；站点 title 为「锂电网 - 锂电池产业链服务平台」，与「高工锂电」名称是否同源待 LiuYang 确认 |
+| 高工锂电（gg-lb.com） | web_list | https://www.gg-lb.com/ | 🔴 本机不通 | DNS 正常（119.23.55.210 阿里云），80/443 均超时，代理模式亦不通。已降为 hot_signal 模式入种子，部署服务器后需后台试抓再调整 |
+
+### ind 待办信源（未入种子）
+
+- **高工储能**：搜索结果给出的域名 gaogong-es.com 在本机所有 DNS（系统、223.5.5.5、8.8.8.8）均无 A 记录，待核实正确域名。主阵地或为微信公众号「高工储能」——二期接极致了 key 后以 mp_account 信源加入。
+- **微信公众号**（储能与电力市场、高工锂电、电池中国、EESA 等）：依赖极致了 key（按次计费），二期评估。
+
+## acad 站（BatHot Acad 学术资产情报）
+
+| 信源 | 类型 | URL | 结果 | 备注 |
+|---|---|---|---|---|
+| arXiv · battery | rss(Atom) | http://export.arxiv.org/api/query?search_query=cat:physics.app-ph+AND+all:battery&… | 🟢 200，5 条 | 首测超时一次，重试通过；本机到 export.arxiv.org 偶发超时，注意观察 |
+| Nature Energy | rss | https://www.nature.com/nenergy.rss | 🟢 200，8 条 | 正确路径是 nenergy.rss（natureenergy.rss 为 404） |
+| Joule | rss | https://rss.sciencedirect.com/publication/science/25424351 | 🟢 200，66 条 | cell.com/joule/rss 被 Cloudflare 403；走 ScienceDirect RSS（ISSN 25424351） |
+| Journal of Power Sources | rss | https://rss.sciencedirect.com/publication/science/03787753 | 🟢 200，95 条 | initialBackfillLimit=5 控制回灌 |
+| Journal of Energy Storage | rss | https://rss.sciencedirect.com/publication/science/2352152X | 🟢 200，98 条 | 同上 |
+| Applied Energy | rss | https://rss.sciencedirect.com/publication/science/03062619 | 🟢 200，90 条 | 同上 |
+| Electrochimica Acta | rss | https://rss.sciencedirect.com/publication/science/00134686 | 🟢 200，100 条 | J. Electrochem. Soc. 的 IOP RSS 入口未找到（页面 JS 渲染），以此刊替代，JES 待后续核实 |
+| OpenAlex 新文献流 | json_list | https://api.openalex.org/works?filter=title.search:battery%7Clithium&sort=publication_date:desc… | 🟢 200，results[5] | title.search 支持 `|` OR；无摘要（倒排索引字段），靠标题判断 |
+| Zenodo battery | json_list | https://zenodo.org/api/records?q=…&sort=most_recent | 🟢 200，JSON | itemsPath=hits.hits |
+| Figshare battery | json_list | https://api.figshare.com/v2/articles?search=battery&page_size=20 | 🟢 200，数组 | 根数组，urlTemplate 用 {raw:url_public_html} |
+| HF batterydata | json_list | https://hf-mirror.com/api/datasets?author=batterydata&… | 🟢 200（经 308 重定向） | hf-mirror.com 镜像降级；huggingface.co 本机直连超时 |
+| PyBaMM Releases | json_list | https://api.github.com/repos/pybamm-team/PyBaMM/releases | 🟢 200 | 匿名限流 60/h，偶发 403；部署后配 GITHUB_TOKEN 提升 |
+| liionpack Releases | json_list | https://api.github.com/repos/pybamm-team/liionpack/releases | 🟡 403 限流（暂态） | 同一端点格式，PyBaMM 已验证通，限流恢复后可用 |
+
+### acad 待办信源（未入种子）
+
+- **ChemRxiv**：chemrxiv.org/nightingale API 被 Cloudflare JS 挑战拦截（403 "Just a moment"），本机不可用。部署到服务器后重试；仍不行可评估 Jina 渲染兜底。
+- **Mendeley Data**：API 路径 404，正确接口待核实。
+- **Battery Archive 更新页**：站点可达但为 JS 壳（10KB HTML），无静态列表可抓；数据本体注册制。暂不入。
+- **Semantic Scholar / Crossref 全文搜索**：OpenAlex 已覆盖新文献流，冗余，暂不加（Crossref 按 ISSN 的期刊流除外，见下）。
+
+## 2026-09-30 追加：关键词流与 agent 工具流（5 条，acad 信源 40 → 45）
+
+LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复合 filter：`title.search:电池域词 AND title.search:方向词`，逗号 AND / 竖线 OR，实测语法正确解析）：
+
+| 信源 id | 方向 | 检索要点 | 实测 |
+|---|---|---|---|
+| oa-multiphysics | 多物理场模型 | multiphysics / electrochemical thermal / thermal model(ing) / mechanical model / P2D / pseudo two dimensional / coupled electrochemical | 🟢 命中 116 |
+| oa-sox-lifetime | SOX 与寿命预测 | state of health/charge/energy、SOH/SOC/SOE/RUL、cycle life、lifetime/aging/degradation/capacity prediction | 🟢 命中 90 |
+| oa-design-optimization | 设计优化与参数辨识 | design optimization / optimal design / electrode design / cell design / parameter identification/estimation / topology optimization | 🟢 命中 95 |
+| gh-battery-agents | 电池与能源 Agent 工具发现 | GitHub Search `battery agent in:name,description`，按更新排序 | 🟢 total 604；注意 "batteries-included" 类软件术语会混入，靠预筛拦截 |
+| gh-battery-sim-agent | Battery-Sim-Agent releases | opqrst-chen/Battery-Sim-Agent（KDD 2026：LLM-Agent 驱动 PyBaMM 逆向参数估计，MIT，22★，LiuYang 提供） | 🟢 仓库经网页核实存在；本机 api.github.com 匿名限流 60/h 偶发 403，服务器配 `GITHUB_TOKEN` 后稳定 |
+
+注意：
+- OpenAlex 复合 filter + `from_publication_date` 组合时偶发响应缺 `message` 数组，故三条流均不使用日期过滤，结构与已验证的宽流（json-openalex-battery）一致，旧文按「不刷屏」规则归档。
+- GitHub 匿名限额 60 次/小时被多个信源共享（PyBaMM、liionpack、search、Battery-Sim-Agent 共 4 个 GitHub 流，240 分钟间隔下正常不会触顶）。
+
+## 2026-09-30 追加：LiuYang 的 X-MOL 关注期刊清单迁移（27 个期刊）
+
+背景：LiuYang 的 X-MOL 账号关注 33 个期刊，其中 6 个已有订阅；X-MOL 本身反爬（匿名访问第 3 页即人机验证）不接入，清单一次性迁移为公开信源，此后与 X-MOL 无关。
+
+| 接入方式 | 期刊 | 实测 |
+|---|---|---|
+| Elsevier RSS（`rss.sciencedirect.com/publication/science/<ISSN>`） | Energy Conversion and Management、Chemical Engineering Journal、eTransportation、Energy、Energy Storage Materials、J. Energy Chemistry、Renewable Energy、Renewable & Sustainable Energy Reviews、Int. J. Hydrogen Energy、Chemical Engineering Science、Computers & Chemical Engineering、Nano Energy | 🟢 12/12 通过（ISSN 全对） |
+| Nature RSS（`nature.com/<journal>.rss`） | Nature Catalysis（natcatal.rss）、Nature Communications（ncomms.rss） | 🟢 2/2 通过 |
+| Wiley RSS（`onlinelibrary.wiley.com/feed/<eISSN>/most-recent`） | Advanced Energy Materials、Advanced Materials、AIChE Journal、Fuel Cells | 🟢 4/4 通过 |
+| Crossref json_list（`api.crossref.org/journals/<ISSN>/works`，sort=published） | ACS Catalysis、ACS Energy Letters、Chemical Reviews、Energy & Fuels、I&EC Research、Energy & Environmental Science、J. Materials Chemistry A、Int. J. Green Energy、J. Electrochemical. Soc. | 🟢 9/9 通过；ACS Catalysis 正确 ISSN 为 2155-5435 |
+
+说明：
+- ACS/RSC/Taylor & Francis 的期刊页面与 RSS 端点均被 WAF 拦（403），Crossref 按 ISSN 的元数据流是替代通道，且按 published 排序比 RSS 更及时。
+- J. Electrochemical. Soc. 此前找不到 IOP RSS 入口，经 Crossref 解决。
+- acad 信源总数 13 → 40。日处理量预计显著上升，多数非电池条目被预筛拦下（每条仅 1 次调用）；若触发日熔断 3000 次，在后台调整预算或信源频率。
+
+## 本机网络环境备忘
+
+- 出站经 Clash 类代理（127.0.0.1:7890 开放）；github.com 网页偶发超时（api.github.com 稳定）、huggingface.co 超时（hf-mirror.com 可用）、export.arxiv.org 偶发超时。
+- 国内站点（gg-lb.com）在本机直连与代理模式均不通，但 DNS 正常——部署到国内云服务器后预期可用，届时在后台试抓验证。
+- https 不可达但 http 可达的站点（cbea.com、li-b.cn）已按 http 录入。
