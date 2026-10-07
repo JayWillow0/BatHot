@@ -2,17 +2,20 @@
 # docker compose --profile https up -d --build   → HTTPS for SITE_DOMAIN through Caddy
 name: bathot-ind
 
-x-app: &app
+x-build: &build
   build:
     context: .
     args:
       SITE: ind
   image: bathot-ind-app
-  env_file: .env
   restart: unless-stopped
+
+x-app: &app
+  <<: *build
+  env_file: .env
   environment: &app-env
     NODE_ENV: production
-    DATABASE_URL: postgres://bathot:${POSTGRES_PASSWORD:-bathot}@db:5432/bathot
+    DATABASE_URL: postgres://bathot:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/bathot
     AIHOT_DATA_DIR: /data
     API_BASE_URL: http://api:3001
     LOCAL_ROUTER_URL: http://web:3000
@@ -28,7 +31,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: bathot
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bathot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: bathot
     volumes:
       - db:/var/lib/postgresql/data
@@ -66,14 +69,21 @@ services:
         condition: service_completed_successfully
 
   web:
-    <<: *app
+    <<: *build
     command: ["node", "apps/web/server.ts"]
+    # The only service published to the host, and loopback only: the site is for this machine, not the
+    # LAN. It is also kept free of secrets — it proxies the API and serves SSR, so it needs no key,
+    # no database and no data volume. SITE_URL keeps SSR canonical addresses right (it falls back to
+    # localhost silently when missing, hence the hard failure).
     environment:
-      <<: *app-env
+      NODE_ENV: production
+      API_BASE_URL: http://api:3001
       WEB_HOST: 0.0.0.0
       WEB_PORT: "3000"
+      SITE_URL: ${SITE_URL:?set SITE_URL in .env}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
     ports:
-      - "${PORT:-3000}:3000"
+      - "127.0.0.1:${PORT:-3000}:3000"
     depends_on:
       api:
         condition: service_started

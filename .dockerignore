@@ -8,5 +8,9 @@ apps/web/.react-router
 !.env.example
 .git
 .github
+.claude
+.zcode
+.DS_Store
+**/.DS_Store
 *.log
 /industry
