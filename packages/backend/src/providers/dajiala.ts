@@ -77,8 +77,12 @@ export async function mpArticle(articleUrl: string, opts: { subject: string; ide
   const receipt = await paidRequest(
     { service: "dajiala", purpose: "mp_article", subject: opts.subject, identity: { article: opts.identity }, requestSummary: { url: articleUrl } },
     async () => {
-      const res = await guardedFetch(`${url}/fbmain/monitor/v3/article_detail?${new URLSearchParams({ url: articleUrl, key, mode: "1", verifycode: "" })}`, {
-        headers: { accept: "application/json" },
+      const res = await guardedFetch(`${url}/fbmain/monitor/v3/article_detail`, {
+        // The key travels in the body, not the query: URLs (and query strings in particular) end up
+        // in error messages, which are stored in fetch_runs and shown in the admin UI.
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ url: articleUrl, key, mode: "1", verifycode: "" }),
         timeoutMs: 30_000,
         maxBytes: 8 * 1024 * 1024,
         route: "direct",

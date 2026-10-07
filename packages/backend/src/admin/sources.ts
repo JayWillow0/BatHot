@@ -101,6 +101,18 @@ const EDITABLE = z
   .partial()
   .strict();
 
+/** Request data a source config may carry (headers, bodyJson) can hold credentials; the audit log keeps them out. */
+function redactConfigForAudit(config: unknown): unknown {
+  if (!config || typeof config !== "object" || Array.isArray(config)) return config;
+  const copy: Record<string, unknown> = { ...(config as Record<string, unknown>) };
+  const headers = copy.headers;
+  if (headers && typeof headers === "object" && !Array.isArray(headers)) {
+    copy.headers = Object.fromEntries(Object.keys(headers as Record<string, unknown>).map((k) => [k, "[redacted]"]));
+  }
+  if ("bodyJson" in copy) copy.bodyJson = "[redacted]";
+  return copy;
+}
+
 export async function updateSource(id: string, input: { patch: unknown; version: string; reason?: string }, actor: string) {
   const patch = EDITABLE.parse(input.patch);
   return sql.begin(async (tx) => {
@@ -115,7 +127,9 @@ export async function updateSource(id: string, input: { patch: unknown; version:
       health = CASE WHEN ${patch.enabled ?? null}::boolean IS FALSE THEN 'paused' WHEN ${patch.enabled ?? null}::boolean IS TRUE AND health = 'paused' THEN 'unknown' ELSE health END,
       next_fetch_at = CASE WHEN ${patch.enabled ?? null}::boolean IS TRUE THEN now() ELSE next_fetch_at END
       WHERE id = ${id} RETURNING *`;
-    await audit(actor, "source.update", `source:${id}`, input.reason ?? null, Object.fromEntries(keys.map((k) => [k, before[k]])), patch);
+    await audit(actor, "source.update", `source:${id}`, input.reason ?? null,
+      Object.fromEntries(keys.map((k) => [k, k === "config" ? redactConfigForAudit(before.config) : before[k]])),
+      keys.includes("config") ? { ...patch, config: redactConfigForAudit(patch.config) } : patch);
     // What public exits show for this source's articles is derived from these fields: re-derive them
     // all (in the worker) so a revoked licence or an isolated source stops on every exit.
     if (keys.some((k) => PUBLICATION_FIELDS.includes(k) && JSON.stringify(before[k]) !== JSON.stringify(patch[k]))) {
@@ -179,7 +193,7 @@ export async function createSource(input: unknown, actor: string) {
             ${s.site_fulltext}, ${s.syndicate_fulltext}, now())
     ON CONFLICT (id) DO NOTHING RETURNING *`;
   if (!row) throw new Conflict(`信源 ID ${s.id} 已存在`);
-  await audit(actor, "source.create", `source:${s.id}`, null, null, s);
+  await audit(actor, "source.create", `source:${s.id}`, null, null, { ...s, config: redactConfigForAudit(s.config) });
   return { created: true as const, source: row };
 }
 

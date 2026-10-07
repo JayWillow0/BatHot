@@ -13,6 +13,9 @@ function inline(s: string, site: string): string {
     // A link to this site's own address becomes an in-site path; any other address opens in a new tab.
     const own = href === site || href.startsWith(`${site}/`);
     const external = /^https?:\/\//.test(href) && !own;
+    // Only the site's address, absolute http(s) and in-site paths become links; anything else
+    // (javascript:, data: …) stays plain text.
+    if (!own && !external && !href.startsWith("/")) return text;
     const h = own ? href.slice(site.length) || "/" : href;
     return `<a href="${h}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${text}</a>`;
   });

@@ -7,6 +7,7 @@ import path from "node:path";
 import { beijingDate, beijingTime } from "@aihot/contracts/time";
 import { config, credential } from "../config.ts";
 import { sql } from "../db.ts";
+import { guardedFetch } from "../lib/http-fetch.ts";
 
 const API = "https://open.feishu.cn/open-apis";
 
@@ -185,14 +186,15 @@ export async function forwardFeedbackToFeishu(id: number): Promise<"sent" | "dis
 
 /** Custom-bot webhook for content groups (selected cards, reset pushes). */
 export async function postWebhook(url: string, card: unknown): Promise<{ ok: boolean; status: number; body: string }> {
-  const res = await fetch(url, {
+  const res = await guardedFetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ msg_type: "interactive", card }),
-    signal: AbortSignal.timeout(15_000),
+    timeoutMs: 15_000,
+    route: "direct",
   });
-  const body = await res.text();
-  let ok = res.ok;
+  const body = res.text();
+  let ok = res.status >= 200 && res.status < 300;
   try {
     const json = JSON.parse(body) as { code?: number; StatusCode?: number };
     ok = ok && (json.code === 0 || json.StatusCode === 0);

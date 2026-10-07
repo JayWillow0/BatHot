@@ -3,7 +3,7 @@ import net from "node:net";
 import { addAbortListener } from "node:events";
 import { Agent, ProxyAgent, fetch as undiciFetch, type Dispatcher } from "undici";
 import { config } from "../config.ts";
-import { assertPublicUrl, guardedLookup } from "./url.ts";
+import { assertPublicUrl, guardedLookup, redactUrl } from "./url.ts";
 import { SITE } from "@aihot/industry/site";
 
 /**
@@ -82,7 +82,7 @@ export async function guardedFetch(input: string, opts: GuardedFetchOptions = {}
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       // Release the connection even when the next URL is refused or the redirect limit is reached.
       await res.body?.cancel();
-      if (hop >= maxRedirects) throw new Error(`Too many redirects for ${input}`);
+      if (hop >= maxRedirects) throw new Error(`Too many redirects for ${redactUrl(input)}`);
       url = await check(new URL(res.headers.get("location")!, url).toString());
       continue;
     }
