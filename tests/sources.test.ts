@@ -38,6 +38,16 @@ const pages: Record<string, (cdn: string) => string> = {
     `<content type="html"><![CDATA[<p>${"The feed carries this post whole, paragraph after paragraph. ".repeat(30)}</p>]]></content></entry></feed>`,
   // A list API that gives calendar days as yyyymmdd.
   "/days.json": () => JSON.stringify({ data: { list: [{ seq: 695, ttl: "MCFlow", day: "20260922" }, { seq: 1, ttl: "Bad day", day: "20260230" }] } }),
+  // A hostile or compromised feed names a javascript: address: such an entry is dropped, not stored as a link.
+  "/bad-links.xml": () =>
+    `<?xml version="1.0"?><rss version="2.0"><channel><title>Bad links</title>` +
+    `<item><title>A poisoned entry</title><link>javascript:alert(1)</link><description>x</description></item>` +
+    `<item><title>A real entry</title><link>https://example.org/real</link><description>y</description></item></channel></rss>`,
+  "/bad-atom.xml": () =>
+    `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">` +
+    `<entry><title>Atom poisoned</title><link rel="alternate" href="javascript:alert(1)"/><id>a</id></entry>` +
+    `<entry><title>Atom real</title><link rel="alternate" href="https://example.org/atom-real"/><id>b</id></entry></feed>`,
+  "/bad-links.json": () => JSON.stringify({ list: [{ ttl: "Poisoned", link: "javascript:alert(1)" }, { ttl: "Real", link: "https://example.org/json-real" }] }),
   // Google Developers Blog: no date in the feed or in meta tags, only in JSON-LD.
   "/ld-post": () =>
     `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Blog"},` +
@@ -174,6 +184,15 @@ test("feed text that only teases the article is a summary: the page is fetched b
   // Discussion sources only need what the feed says.
   const signal = await fetchRss({ id: "test-feed", config: { feedUrl: `${site}/verge.xml` }, participation_mode: "hot_signal", cursor: null } as never, { force: true });
   assert.equal(signal.candidates[0]!.bodyStatus, "ok");
+});
+
+test("entry addresses that are not http(s) are dropped, not stored as links", async () => {
+  const rss = await fetchRss({ id: "test-feed", config: { feedUrl: `${site}/bad-links.xml` }, participation_mode: "editorial", cursor: null } as never, { force: true });
+  assert.deepEqual(rss.candidates.map((c) => c.url), ["https://example.org/real"]);
+  const atom = await fetchRss({ id: "test-feed", config: { feedUrl: `${site}/bad-atom.xml` }, participation_mode: "editorial", cursor: null } as never, { force: true });
+  assert.deepEqual(atom.candidates.map((c) => c.url), ["https://example.org/atom-real"]);
+  const json = await fetchJsonList({ id: "test-json", config: { url: `${site}/bad-links.json`, itemsPath: "list", titlePaths: ["ttl"], urlTemplate: "{raw:link}" } } as never);
+  assert.deepEqual(json.map((c) => c.url), ["https://example.org/json-real"]);
 });
 
 test("hidden page parts are dropped whole, and a news page's closing blocks are trimmed", () => {

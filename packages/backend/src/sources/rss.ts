@@ -3,7 +3,7 @@ import { XMLParser } from "fast-xml-parser";
 import { guardedFetch } from "../lib/http-fetch.ts";
 import { collapseWhitespace, stripTags } from "../lib/text.ts";
 import { sanitizeBody } from "../content/sanitize.ts";
-import { identityKeyForUrl } from "../lib/url.ts";
+import { identityKeyForUrl, isHttpUrl } from "../lib/url.ts";
 import { sha256, stableJson } from "../lib/ids.ts";
 import { FetchError, type Candidate, type SourceRow } from "./types.ts";
 
@@ -155,7 +155,8 @@ export async function fetchRss(source: SourceRow, opts: { force?: boolean } = {}
     for (const it of items) {
       const link = text(it.link) || text(it.guid);
       const title = collapseWhitespace(stripTags(text(it.title)));
-      if (!link || !title) continue;
+      // The entry's own address is stored and rendered as a link: only http(s) may enter.
+      if (!link || !title || !isHttpUrl(link)) continue;
       const contentEncoded = text(it["content:encoded"]);
       const description = text(it.description);
       const bodyHtmlRaw = contentEncoded || (summaryIsBody ? description : "");
@@ -190,6 +191,7 @@ export async function fetchRss(source: SourceRow, opts: { force?: boolean } = {}
       const summary = text(e.summary);
       const bodyHtml = content ? sanitizeBody(content, link) : null;
       const entryUrl = new URL(link, url).toString();
+      if (!isHttpUrl(entryUrl)) continue;
       out.push({
         url: entryUrl,
         ...identity(entryUrl),

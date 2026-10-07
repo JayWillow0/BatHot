@@ -35,6 +35,26 @@ export function normalizeUrl(input: string): string | null {
   return s;
 }
 
+/** True when a string parses as an absolute http(s) URL — the gate for collected entry links. */
+export function isHttpUrl(input: string): boolean {
+  try {
+    const u = new URL(input.trim());
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** URL without query or fragment, for error messages: query strings carry credentials. */
+export function redactUrl(input: string): string {
+  try {
+    const u = new URL(input.trim());
+    return `${u.origin}${u.pathname}`;
+  } catch {
+    return "[invalid-url]";
+  }
+}
+
 /** Tweet id from an x.com / twitter.com status URL. */
 export function tweetIdFromUrl(url: string): string | null {
   let u: URL;
