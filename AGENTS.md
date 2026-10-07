@@ -67,9 +67,9 @@ BatHot/                   # git 仓库根（独立演进，含完整历史）
 ```bash
 scripts/check-both.sh        # 两套 industry 配置各跑一轮 typecheck
 
-# 站点运行后
-node scripts/smoke.ts --base http://localhost:3100   # ind
-node scripts/smoke.ts --base http://localhost:3200   # acad
+# 站点运行后（--site 直接读对应 flavour 的配置，不依赖 industry symlink 指向）
+node scripts/smoke.ts --site ind --base http://localhost:3100
+node scripts/smoke.ts --site acad --base http://localhost:3200
 
 # 测试套件（需本地可达的测试库，库名以 _test/_ci 结尾）
 DATABASE_URL=postgres://…/bathot_test npm test

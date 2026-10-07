@@ -1,11 +1,22 @@
 // Opens the site's main pages and machine exits and checks each answers: the whole-site check after a
 // deploy, and CI's check of the built site on an empty database.
-//   node scripts/smoke.ts [--base http://localhost:3000]
-import { SITE } from "@aihot/industry/site";
-import { FEATURES } from "@aihot/industry/features";
-
+//   node scripts/smoke.ts [--base http://localhost:3000] [--site ind|acad]
+// --site loads that flavour's own site/features files directly. Without it (CI) the `industry` symlink
+// decides — which mis-asserts the MCP prefix when it points at the other flavour.
 const at = process.argv.indexOf("--base");
 const base = (at > 0 ? process.argv[at + 1] : process.env.SITE_URL) ?? "http://localhost:3000";
+const siteAt = process.argv.indexOf("--site");
+const site = siteAt > 0 ? process.argv[siteAt + 1] : null;
+if (site !== null && site !== "ind" && site !== "acad") {
+  console.error("--site must be ind or acad");
+  process.exit(2);
+}
+const [siteMod, featuresMod] = await Promise.all([
+  import(site === "acad" ? "../industry-acad/site.ts" : site === "ind" ? "../industry-ind/site.ts" : "@aihot/industry/site"),
+  import(site === "acad" ? "../industry-acad/features.ts" : site === "ind" ? "../industry-ind/features.ts" : "@aihot/industry/features"),
+]);
+const SITE = siteMod.SITE as { name: string; mcpPrefix: string };
+const FEATURES = featuresMod.FEATURES as { leaderboard: boolean; codexResetMonitor: boolean };
 
 const PAGES = ["/", "/all", "/hot", "/daily", "/daily/archive", "/topics", "/starred", "/agent", "/about", "/changelog", "/feedback", "/terms", "/privacy", "/more", "/admin/login"];
 const MACHINE: Array<[path: string, type: RegExp]> = [
