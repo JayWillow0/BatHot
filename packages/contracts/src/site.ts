@@ -235,6 +235,7 @@ export interface HotResponse {
   computedAt: string | null;
   ruleVersion: string | null;
   windowHours: number;
+  halfLifeHours: number;
   entries: HotEntryView[];
 }
 
@@ -280,7 +281,8 @@ export interface StoryDetail {
   excerpt: { text: string; sourceName: string } | null;
   latest: string | null;
   whyHot: {
-    participants48h: number;
+    /** Independent participants observed over the hot window (industry/hot.ts), whatever its length. */
+    windowParticipants: number;
     newParticipants6h: number;
     recentReports24h: number;
     observationComplete: boolean;

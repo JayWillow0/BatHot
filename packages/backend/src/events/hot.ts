@@ -1,12 +1,13 @@
-// Hot ranking: attention over the last 48 hours from independent participants.
-// Each participant counts once per window (repeat collection does not add heat), decays with a
-// 24-hour half-life, and the source time (not collection time) places evidence in the window.
+// Hot ranking: attention over the configured window (industry/hot.ts) from independent participants.
+// Each participant counts once per window (repeat collection does not add heat), decays with the
+// configured half-life, and the source time (not collection time) places evidence in the window.
 import { sql } from "../db.ts";
+import { HOT } from "@aihot/industry/hot";
 import { tierRank, type HotEntry } from "./hot-read.ts";
 
-export const HOT_RULE_VERSION = "heat-v1-48h-halflife24h";
-const WINDOW_HOURS = 48;
-const HALF_LIFE_HOURS = 24;
+export const HOT_RULE_VERSION = `heat-v1-${HOT.windowHours}h-halflife${HOT.halfLifeHours}h`;
+const WINDOW_HOURS = HOT.windowHours;
+const HALF_LIFE_HOURS = HOT.halfLifeHours;
 const MIN_PARTICIPANTS = 2;
 
 interface HeatRow {
