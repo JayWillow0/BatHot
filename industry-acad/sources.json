@@ -24,6 +24,28 @@
       "syndicate_fulltext": false
     },
     {
+      "id": "rss-arxiv-eess-sy",
+      "name": "arXiv · battery（eess.SY 系统与控制）",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "http://export.arxiv.org/api/query?search_query=cat:eess.SY+AND+all:battery&sortBy=submittedDate&sortOrder=descending&max_results=50",
+        "_aihot": {
+          "initialBackfillLimit": 10
+        }
+      },
+      "tier": "T1_5",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": [
+        "预印本",
+        "Atom"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
       "id": "rss-nature-energy",
       "name": "Nature Energy",
       "kind": "rss",
@@ -377,6 +399,90 @@
       "kind": "rss",
       "config": {
         "feedUrl": "https://rss.sciencedirect.com/publication/science/25901168",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ieee-tii",
+      "name": "IEEE Trans. Industrial Informatics",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://ieeexplore.ieee.org/rss/TOC9424.XML",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ieee-tits",
+      "name": "IEEE Trans. Intelligent Transportation Systems",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://ieeexplore.ieee.org/rss/TOC6979.XML",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ieee-tmech",
+      "name": "IEEE/ASME Trans. Mechatronics",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://ieeexplore.ieee.org/rss/TOC3516.XML",
+        "_aihot": {
+          "initialBackfillLimit": 5
+        }
+      },
+      "tier": "T1",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "期刊"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-ieee-tte",
+      "name": "IEEE Trans. Transportation Electrification",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://ieeexplore.ieee.org/rss/TOC6687317.XML",
         "_aihot": {
           "initialBackfillLimit": 5
         }
@@ -1125,6 +1231,35 @@
       "kind": "json_list",
       "config": {
         "url": "https://api.openalex.org/works?filter=title.search:lithium%7Cbattery,title.search:thermal%20runaway%7Cthermal%20abuse%7Cthermal%20safety%7Cthermal%20propagation&sort=publication_date:desc&per-page=20&mailto=bathot-acad%40example.com",
+        "itemsPath": "results",
+        "titlePaths": [
+          "display_name"
+        ],
+        "publishedAtPath": "publication_date",
+        "externalIdPath": "id",
+        "urlTemplate": "https://doi.org/{doi}",
+        "urlTemplateFallback": "{raw:id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T2",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 120,
+      "tags": [
+        "关键词流"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "oa-bms-algorithms",
+      "name": "关键词流·BMS 与电池智能算法",
+      "kind": "json_list",
+      "config": {
+        "url": "https://api.openalex.org/works?filter=title.search:lithium%7Cbattery,title.search:battery%20management%20system%7Cfault%20diagnosis%7Cfault%20detection%7Cearly%20warning%7Cdigital%20twin%7Cphysics%20informed%7Ccloud%7Cfleet%7Cbattery%20pack%7Cinconsistency%7Cprognostic%7Canomaly%20detection%7Cstate%20estimation%7Ctransfer%20learning%7Cdomain%20adaptation%7Cincremental%20capacity%7Cuncertainty%20quantification&sort=publication_date:desc&per-page=20&mailto=bathot-acad%40example.com",
         "itemsPath": "results",
         "titlePaths": [
           "display_name"

@@ -79,6 +79,24 @@ LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复
 - J. Electrochemical. Soc. 此前找不到 IOP RSS 入口，经 Crossref 解决。
 - acad 信源总数 13 → 40。日处理量预计显著上升，多数非电池条目被预筛拦下（每条仅 1 次调用）；若触发日熔断 3000 次，在后台调整预算或信源频率。
 
+## 2026-10-13 追加：BMS 工程视角信源补盲（acad 信源 46 → 52）
+
+背景：评估 [BatICM/battery-paper-agent-deepseek](https://github.com/BatICM/battery-paper-agent-deepseek)（GitHub Actions BMS 论文日报 agent，MIT）后的三项增量——架构与评分体系不采纳，信源层缺口照录。
+
+| 信源 id | 内容 | 实测 |
+|---|---|---|
+| rss-arxiv-eess-sy | arXiv `cat:eess.SY AND all:battery`。原 arXiv 流只盯 physics.app-ph（偏电池物理/材料），BMS/状态估计/寿命预测算法论文大量落在 eess.SY（系统与控制） | 🟢 HTTP 200、15 条样例含 battery health diagnosis、BESS predictive control、LiFePO4 动力系统等；`all:battery` 语义下约半数为弱相关，靠预筛拦截 |
+| rss-ieee-tii | IEEE Trans. Industrial Informatics（`ieeexplore.ieee.org/rss/TOC9424.XML`）。BMS/云边/IIoT 论文主阵地 | 🟢 HTTP 200、50 items |
+| rss-ieee-tits | IEEE Trans. Intelligent Transportation Systems（TOC6979.XML）。EV 车队电池数据 | 🟢 HTTP 200、50 items |
+| rss-ieee-tmech | IEEE/ASME Trans. Mechatronics（TOC3516.XML） | 🟢 HTTP 200、50 items |
+| rss-ieee-tte | IEEE Trans. Transportation Electrification（TOC6687317.XML）。电池系统电气化 | 🟢 HTTP 200、36 items |
+| oa-bms-algorithms | 关键词流·BMS 与电池智能算法：`title.search:lithium|battery AND title.search:battery management system / fault diagnosis / fault detection / early warning / digital twin / physics informed / cloud / fleet / battery pack / inconsistency / prognostic / anomaly detection / state estimation / transfer learning / domain adaptation / incremental capacity / uncertainty quantification`（17 词取自上述仓库 BMS 工程视角词表） | 🟢 复合 filter 语法有效、命中 22609；样例对口（physics-informed 电池状态估计、电池制造故障诊断知识图谱、退化先验状态估计） |
+
+说明：
+- IEEE RSS 每期开头有 "Table of Contents"、"Publication Information"、"Scanning the Issue" 等 boilerplate 条目，随期刊目录流一并交给预筛拦截，与其他期刊流处理一致。
+- 同仓库词表中的 TPE（TOC63）与 TIE（TOC41）也实测可达（HTTP 200），但偏电力电子/工业电子，电池命中率低于上述 4 刊，暂不上架；需要时在后台直接加即可。
+- 6 条信源为 5×期刊流（T1/120min）+ 1×关键词流（T2/120min）+ 1×arXiv 流（T1_5/60min），增量处理量以预筛调用为主，对 3000/天熔断余量影响可忽略。
+
 ## 本机网络环境备忘
 
 - 出站经 Clash 类代理（127.0.0.1:7890 开放）；github.com 网页偶发超时（api.github.com 稳定）、huggingface.co 超时（hf-mirror.com 可用）、export.arxiv.org 偶发超时。
