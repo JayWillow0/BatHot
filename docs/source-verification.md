@@ -148,6 +148,26 @@ LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复
 
 启用步骤（LiuYang 本人操作，顺序不可反）：① `node scripts/init-env.ts` 或手动在 `.env` 配 `DAJIALA_KEY`；② 后台「设置 → 预算」给 dajiala 设日/时熔断（建议从保守值起步：6 号 × 6 次/天 × ¥0.14 ≈ ¥5/天，可先设 ¥5/天）；③ 后台信源页逐个启用（或 SQL `UPDATE sources SET enabled = true WHERE kind = 'mp_account'`）；④ 首轮抓取后核对每个号实际拉到的文章确实是对应公司的（nickname 解析错号的兜底检查）。成本锚点：列表 ¥0.14/次（昵称 ¥0.16）、正文 ¥0.03/篇、首检窗口 7 天上限 8 篇/号。
 
+### 2026-10-19 三次追加：acad 失败信源修复 + 实体信源补盲
+
+背景：acad 站排查（观点/动态/教程 tab 空、7 主题空）后的修复轮。两个失败信源根因与处置：
+
+| 信源 | 根因 | 处置 |
+|---|---|---|
+| json-zenodo-battery（连续 26 次 HTTP 400） | Zenodo API 把 `sort=most_recent` 改名为 `sort=newest` | 🟢 已改 `sort=newest` 并重置退避，2026-10-19 恢复（首抓 8 篇入库）；该接口走 IPv6 且慢（~13s），25s 超时内 |
+| json-hf-batterydata（连续 15 次 Blocked private address） | 容器直连网络下 hf-mirror.com 对 `/api/` 与机构页一律 **308 → huggingface.co**（宿主机 curl 能通是走了 Clash TUN，出口不同）；huggingface.co 被 DNS 污染解析为 Teredo 段 2001::/32，SSRF 守卫按私有地址正确拦截 | 🔴 已禁用（batterydata 组织仅 5 个数据集、更新稀少、历史 0 精选，不值得为它动代理架构）。恢复路径：`.env` 设 `EGRESS_PROXY_URL` 指向 Clash（容器内用 host.docker.internal:7890，需 Clash 允许局域网），非 .cn 出站走代理后 SSRF 守卫放行、huggingface.co 经隧道可达，届时重新启用 |
+
+实体主题补盲实测（COMSOL/Battery Archive/Faraday/NREL 四个空主题的来源排查）：
+
+| 站点 | 实测 | 处置 |
+|---|---|---|
+| faraday.ac.uk/feed/ | 🟢 200（ind 同源在用） | 上架 acad：rss-faraday-institution（T1_5 机构），首抓 10 篇 |
+| comsol.com/blogs/rss | 🟢 200、11 条 | 上架：rss-comsol-blog（**T1 first_party**，COMSOL 官方博客=实体一手；内容偏通用多物理，靠预筛+评分过滤，电池向教程文可喂"教程"tab），首抓 10 篇 |
+| batteryarchive.org | 🟡 站点可达但无更新流（cycle_list/study_summaries 是数据浏览器页，无 RSS/news） | 不录入；该主题只能靠论文/期刊提及自然填充 |
+| nrel.gov | 🔴 本机直连超时（rss.xml/press-releases.xml 均 000） | 不录入；同 hf 恢复路径（EGRESS_PROXY_URL）后可重试 |
+
+校准准备：`.data/gold-candidates-acad.jsonl`（19 条：观点/EIS ≥45 分临界 9 条 + 已精选对照 10 条，gold.decision 预填当前系统判定）——**LiuYang 逐条翻改不同意的判定后**另存 `.data/gold.jsonl`，跑 `node --env-file=.env scripts/eval-selection.ts --gold .data/gold.jsonl` 得出门槛/提示词是否调整的依据（.data/ 已在 .gitignore，不入库）。
+
 ## 本机网络环境备忘
 
 - 出站经 Clash 类代理（127.0.0.1:7890 开放）；github.com 网页偶发超时（api.github.com 稳定）、huggingface.co 超时（hf-mirror.com 可用）、export.arxiv.org 偶发超时。
