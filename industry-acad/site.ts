@@ -39,6 +39,14 @@ export const SITE = {
   },
   /** 抓取信源时报上的名字（User-Agent 里用），不要冒用别的站。 */
   crawlerName: "BatHotAcadBot",
+  /**
+   * 界面主色（清华紫 #82318E 的明暗两套）：web 的 root.tsx 注入 <style> 覆盖全局默认的青色
+   * accent 变量（--accent 家族与文字选区色）。ind 站为 null，用默认青色。
+   */
+  theme: {
+    light: { accent: "#82318e", accentInk: "#6c2577", accentSoft: "rgba(130, 49, 142, 0.08)", accentSofter: "rgba(130, 49, 142, 0.05)", accentContrast: "#ffffff", selection: "rgba(130, 49, 142, 0.16)" },
+    dark: { accent: "#b57edc", accentInk: "#cba6e8", accentSoft: "rgba(181, 126, 220, 0.14)", accentSofter: "rgba(181, 126, 220, 0.07)", accentContrast: "#000000", selection: "rgba(181, 126, 220, 0.2)" },
+  },
 } as const;
 
 /** 关于页的文案。数字（信源数、收录数、精选数、日报期数）来自站内实时统计，不用写在这里。 */

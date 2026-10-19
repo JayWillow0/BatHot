@@ -24,6 +24,17 @@ export const links: Route.LinksFunction = () => [
   { rel: "alternate", type: "application/rss+xml", title: `${SITE.name} — 精选`, href: "/feed.xml" },
 ];
 
+/** A site theme (industry site.ts `theme`) overrides the global teal accent: the same variables
+ *  app.css defines, for light and dark, injected after the stylesheet so the later declaration wins. */
+function siteThemeStyle(): string | null {
+  // Cast wide so both flavours compile: ind's SITE.theme is the literal null, acad's a palette object.
+  const theme = SITE.theme as null | { light: Record<string, string>; dark: Record<string, string> };
+  if (!theme) return null;
+  const vars = (t: Record<string, string>) =>
+    `--accent:${t.accent};--accent-ink:${t.accentInk};--accent-soft:${t.accentSoft};--accent-softer:${t.accentSofter};--accent-contrast:${t.accentContrast};--selection:${t.selection}`;
+  return `:root{${vars(theme.light)}}[data-theme="dark"]{${vars(theme.dark)}}`;
+}
+
 interface SiteMeta {
   changelogVersion: string | null;
 }
@@ -49,6 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <Meta />
         <Links />
+        {siteThemeStyle() && <style dangerouslySetInnerHTML={{ __html: siteThemeStyle()! }} />}
       </head>
       <body>
         {children}

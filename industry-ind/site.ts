@@ -39,6 +39,8 @@ export const SITE = {
   },
   /** 抓取信源时报上的名字（User-Agent 里用），不要冒用别的站。 */
   crawlerName: "BatHotBot",
+  /** 界面主色覆盖：null 用全局默认青色（acad 站在这里配清华紫，见 root.tsx 注入）。 */
+  theme: null,
 } as const;
 
 /** 关于页的文案。数字（信源数、收录数、精选数、日报期数）来自站内实时统计，不用写在这里。 */
