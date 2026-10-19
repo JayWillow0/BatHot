@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>BatHot · 校准标注</title>
+<style>
+  :root { --bg:#13191c; --panel:#1a2226; --ink:#e8edf0; --ink3:#8fa0a8; --accent:#2ce2e8; --line:#263238; --select:#3fbf7a; --reject:#e05c5c; --either:#c9a44a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,"PingFang SC","Noto Sans SC",sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:12px 20px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; }
+  header .logo { width:20px; height:20px; flex:none; }
+  h1 { font-size:15px; margin:0; font-weight:700; }
+  #stats { color:var(--ink3); font-size:13px; margin-left:auto; white-space:nowrap; }
+  button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px 16px; font-size:14px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#083033; border-color:var(--accent); font-weight:700; }
+  main { max-width:860px; margin:0 auto; padding:24px 20px 120px; }
+  #gate { text-align:center; padding:60px 0; }
+  #gate p { color:var(--ink3); margin:16px 0 28px; }
+  #gate kbd { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-size:12px; }
+  .meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; font-size:13px; color:var(--ink3); }
+  .chip { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:2px 10px; }
+  .chip.near { color:var(--accent); border-color:var(--accent); }
+  .chip.holdout { color:var(--either); }
+  h2 { font-size:19px; line-height:1.45; margin:0 0 16px; font-weight:650; }
+  #body { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; font-size:14px; color:#c4d0d6; max-height:340px; overflow-y:auto; white-space:pre-wrap; word-break:break-word; }
+  #body.collapsed { max-height:7em; overflow:hidden; position:relative; cursor:pointer; }
+  #body.collapsed::after { content:"点击展开全文…"; position:absolute; inset:auto 0 0 0; padding:2em 16px 8px; background:linear-gradient(transparent, var(--panel) 40%); color:var(--ink3); font-size:12px; text-align:center; }
+  .decision { display:flex; gap:12px; margin-top:20px; }
+  .decision button { flex:1; padding:14px; font-size:15px; border-radius:10px; }
+  .decision button b { display:block; font-size:13px; opacity:.75; font-weight:400; }
+  .btn-select.on { background:var(--select); color:#04240f; border-color:var(--select); font-weight:700; }
+  .btn-reject.on { background:var(--reject); color:#2b0808; border-color:var(--reject); font-weight:700; }
+  .btn-either.on { background:var(--either); color:#241b03; border-color:var(--either); font-weight:700; }
+  .nav { display:flex; gap:10px; margin-top:18px; align-items:center; }
+  .nav .spacer { flex:1; }
+  .nav .pos { color:var(--ink3); font-size:13px; }
+  #bar { position:fixed; left:0; bottom:0; right:0; background:var(--panel); border-top:1px solid var(--line); padding:10px 20px; display:flex; gap:16px; align-items:center; font-size:13px; color:var(--ink3); }
+  #bar .track { flex:1; height:6px; border-radius:3px; background:var(--line); overflow:hidden; }
+  #bar .fill { height:100%; background:var(--accent); width:0%; transition:width .2s; }
+  #saveState { white-space:nowrap; }
+  #saveState.dirty { color:var(--either); }
+  .hint { color:var(--ink3); font-size:12px; margin-top:14px; }
+  kbd.k { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:12px; }
+  .toast { position:fixed; top:60px; left:50%; transform:translateX(-50%); background:var(--accent); color:#083033; font-weight:700; border-radius:8px; padding:8px 18px; display:none; z-index:9; }
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#13191c" stroke="#263238"/><rect x="96" y="196" width="270" height="120" rx="28" fill="none" stroke="#e8edf0" stroke-width="26"/><rect x="384" y="232" width="34" height="48" rx="10" fill="#e8edf0"/><rect x="124" y="224" width="60" height="64" rx="12" fill="#2ce2e8"/><rect x="196" y="224" width="60" height="64" rx="12" fill="#2ce2e8"/><rect x="268" y="224" width="60" height="64" rx="12" fill="#2ce2e8"/></svg>
+  <h1>校准标注 · gold.jsonl</h1>
+  <button id="jumpUnmarked">跳到未标注</button>
+  <button id="openOther">换文件</button>
+  <div id="stats"></div>
+</header>
+<main>
+  <section id="gate">
+    <h2 style="font-size:22px">选择要标注的 gold.jsonl 文件</h2>
+    <p>文件会在你标注时<b>自动写回保存</b>到原文件。请使用 Chrome 或 Edge 打开本页。<br>
+    快捷键：<kbd>S</kbd> 该选 · <kbd>R</kbd> 不该选 · <kbd>E</kbd> 两可 · <kbd>←</kbd>/<kbd>→</kbd> 翻页 · <kbd>J</kbd> 跳到未标注</p>
+    <button class="primary" id="openPicker">打开 gold.jsonl</button>
+    <p id="fsWarn" style="display:none; color:var(--reject)">当前浏览器不支持直接读写本地文件，请改用 Chrome / Edge 打开本页。</p>
+  </section>
+  <section id="annotator" style="display:none">
+    <div class="meta" id="metaRow"></div>
+    <h2 id="title"></h2>
+    <div id="body"></div>
+    <div class="decision">
+      <button class="btn-select" id="dSelect">该进精选 <b>S</b></button>
+      <button class="btn-either" id="dEither">两可 <b>E</b></button>
+      <button class="btn-reject" id="dReject">不该进 <b>R</b></button>
+    </div>
+    <div class="nav">
+      <button id="prev">← 上一条</button>
+      <div class="pos" id="pos"></div>
+      <div class="spacer"></div>
+      <button id="next">下一条 →</button>
+    </div>
+    <p class="hint">判断标准只有一个：这条出现在你的精选页上，你会觉得有价值还是浪费时间。不查证、不纠结，扫一眼标题和正文就有判断；真拿不准就按两可。</p>
+  </section>
+</main>
+<div id="bar" style="display:none">
+  <span id="counts"></span>
+  <div class="track"><div class="fill" id="fill"></div></div>
+  <span id="saveState">已保存</span>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let rows = [], idx = 0, handle = null, dirty = false, saveTimer = null;
+
+const STRATUM_LABEL = { "far-below":"远低于门槛","below":"低于门槛","near":"门槛附近","above":"高于门槛","far-above":"远高于门槛" };
+
+function parseJsonl(text) {
+  const out = [];
+  for (const line of text.split("\n")) {
+    const t = line.trim();
+    if (!t) continue;
+    out.push(JSON.parse(t));
+  }
+  return out;
+}
+
+async function openFile() {
+  if (!window.showOpenFilePicker) { $("fsWarn").style.display = "block"; return; }
+  try {
+    [handle] = await window.showOpenFilePicker({
+      types: [{ description: "gold.jsonl", accept: { "text/plain": [".jsonl", ".txt"] } }],
+    });
+    const file = await handle.getFile();
+    rows = parseJsonl(await file.text());
+    idx = 0;
+    $("gate").style.display = "none";
+    $("annotator").style.display = "block";
+    $("bar").style.display = "flex";
+    render();
+    toast(`已载入 ${rows.length} 条`);
+  } catch (e) { if (e.name !== "AbortError") alert("读取失败：" + e.message); }
+}
+
+function save() {
+  if (!handle) return;
+  dirty = true; $("saveState").textContent = "保存中…"; $("saveState").className = "dirty";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      const w = await handle.createWritable();
+      await w.write(rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+      await w.close();
+      dirty = false; $("saveState").textContent = "已保存"; $("saveState").className = "";
+    } catch (e) { $("saveState").textContent = "保存失败！"; }
+  }, 400);
+}
+
+function counts() {
+  const c = { select: 0, reject: 0, either: 0, untouched: 0 };
+  for (const r of rows) {
+    const d = r.gold?.decision;
+    if (d === "select" || d === "reject") c[d]++;
+    else if (d === "either") c.either++;
+    else c.untouched++;
+  }
+  return c;
+}
+
+function render() {
+  const r = rows[idx];
+  const m = r.material, sc = r.samplingContext ?? {};
+  $("metaRow").innerHTML = [
+    `<span class="chip">${idx + 1} / ${rows.length}</span>`,
+    `<span class="chip">${m.sourceName}</span>`,
+    `<span class="chip">${r.sourceFacts?.sourceTier ?? "?"}</span>`,
+    sc.samplingStratum ? `<span class="chip ${sc.samplingStratum === "near" ? "near" : ""}">${STRATUM_LABEL[sc.samplingStratum] ?? sc.samplingStratum}</span>` : "",
+    sc.benchmarkSplit === "holdout" ? `<span class="chip holdout">留出集</span>` : "",
+    `<span class="chip">${r.caseId}</span>`,
+  ].join("");
+  $("title").textContent = m.title || "（无标题）";
+  const bodyText = (m.bodyOriginal || m.bodyZh || "").trim();
+  const b = $("body");
+  b.textContent = bodyText || "（无正文，仅凭标题判断）";
+  b.classList.toggle("collapsed", bodyText.length > 600);
+  const d = r.gold?.decision;
+  $("dSelect").className = "btn-select" + (d === "select" ? " on" : "");
+  $("dEither").className = "btn-either" + (d === "either" ? " on" : "");
+  $("dReject").className = "btn-reject" + (d === "reject" ? " on" : "");
+  const c = counts();
+  const done = c.select + c.reject + c.either;
+  $("counts").textContent = `已标 ${done}/${rows.length}（选 ${c.select} · 弃 ${c.reject} · 两可 ${c.either}）`;
+  $("fill").style.width = (rows.length ? (done / rows.length) * 100 : 0) + "%";
+  $("stats").textContent = `${rows.length} 条 · 未标 ${c.untouched}`;
+  $("pos").textContent = `${idx + 1} / ${rows.length}`;
+}
+
+function decide(v) {
+  rows[idx].gold = { ...(rows[idx].gold ?? {}), decision: v };
+  save(); render();
+  setTimeout(() => { if (idx < rows.length - 1) { idx++; render(); } }, 120);
+}
+function jumpUnmarked() {
+  for (let k = 1; k <= rows.length; k++) {
+    const j = (idx + k) % rows.length;
+    const d = rows[j].gold?.decision;
+    if (d !== "select" && d !== "reject" && d !== "either") { idx = j; render(); return; }
+  }
+  toast("全部已标注");
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => (t.style.display = "none"), 1500); }
+
+$("openPicker").onclick = openFile;
+$("openOther").onclick = openFile;
+$("dSelect").onclick = () => decide("select");
+$("dEither").onclick = () => decide("either");
+$("dReject").onclick = () => decide("reject");
+$("prev").onclick = () => { if (idx > 0) { idx--; render(); } };
+$("next").onclick = () => { if (idx < rows.length - 1) { idx++; render(); } };
+$("jumpUnmarked").onclick = jumpUnmarked;
+$("body").onclick = () => $("body").classList.toggle("collapsed");
+document.addEventListener("keydown", (e) => {
+  if (!rows.length || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "s" || k === "1") decide("select");
+  else if (k === "r" || k === "2") decide("reject");
+  else if (k === "e" || k === "3") decide("either");
+  else if (k === "arrowleft" && idx > 0) { idx--; render(); }
+  else if (k === "arrowright" && idx < rows.length - 1) { idx++; render(); }
+  else if (k === "j") jumpUnmarked();
+});
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>
