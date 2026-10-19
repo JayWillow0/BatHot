@@ -41,15 +41,21 @@ export async function checkMpAccount(sourceId: string, reason: "schedule" | "man
   const [source] = await sql<MpSource[]>`SELECT id, name, config, cursor, enabled, participation_mode FROM sources WHERE id = ${sourceId} AND kind = 'mp_account'`;
   if (!source) return { sourceId, status: "missing" as const };
   if (!source.enabled && reason !== "manual") return { sourceId, status: "paused" as const };
-  const ghid = source.config.ghid ?? source.config.wxid;
-  if (!ghid) return { sourceId, status: "unconfigured" as const };
+  // The configured identity: original id or alias when known, otherwise the nickname (the API resolves
+  // it and returns the ghid, which later checks reuse from the cursor: cheaper and stable).
+  const configured: { ghid: string } | { nickname: string } | null = source.config.ghid ?? source.config.wxid
+    ? { ghid: String(source.config.ghid ?? source.config.wxid) }
+    : source.config.nickname ? { nickname: String(source.config.nickname) } : null;
+  const resolvedGhid = typeof source.cursor?.resolvedGhid === "string" ? source.cursor.resolvedGhid : null;
+  if (!configured && !resolvedGhid) return { sourceId, status: "unconfigured" as const };
+  const account: { ghid?: string; nickname?: string } = resolvedGhid ? { ghid: resolvedGhid } : configured!;
   const [run] = await sql<{ id: number }[]>`INSERT INTO fetch_runs (source_id, detail) VALUES (${sourceId}, ${sql.json({ reason })}) RETURNING id`;
   const firstCheck = !source.cursor?.lastCheckedAt;
   let created = 0;
   try {
     // One paid list call per account per 10-minute window, whoever asks.
     const window = `${reason === "schedule" ? "s" : "m"}:${Math.floor(Date.now() / 600_000)}`;
-    const history = await mpHistory(ghid, { subject: sourceId, window });
+    const history = await mpHistory(account, { subject: sourceId, window });
     const posts = [...history.posts].sort((a, b) => b.post_time - a.post_time);
     let fetched = 0;
     for (const p of posts) {
@@ -103,7 +109,11 @@ export async function checkMpAccount(sourceId: string, reason: "schedule" | "man
         await queueProcessing(res.articleId);
       }
     }
-    const cursor = { ...(source.cursor ?? {}), lastCheckedAt: new Date().toISOString(), lastPostTime: posts[0]?.post_time ?? source.cursor?.lastPostTime ?? null, remainMoney: history.remainMoney };
+    const cursor = {
+      ...(source.cursor ?? {}), lastCheckedAt: new Date().toISOString(), lastPostTime: posts[0]?.post_time ?? source.cursor?.lastPostTime ?? null,
+      resolvedGhid: history.ghid ?? resolvedGhid ?? null, accountNickname: history.nickname ?? (source.cursor?.accountNickname as string | undefined) ?? null,
+      remainMoney: history.remainMoney,
+    };
     await sql`
       UPDATE sources SET last_fetch_at = now(), last_ok_at = now(), fail_count = 0, last_error = NULL, health = 'ok', cursor = ${sql.json(cursor as never)},
         next_fetch_at = now() + make_interval(mins => interval_minutes), updated_at = now()

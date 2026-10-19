@@ -20,6 +20,8 @@ export interface MpPost {
 export interface MpHistory {
   posts: MpPost[];
   nickname: string | null;
+  /** The account's original id (gh_…), resolved by the API when it was asked for by nickname. */
+  ghid: string | null;
   remainMoney: number | null;
   receiptId: number;
   reused: boolean;
@@ -48,27 +50,29 @@ function outcomeOf(json: { code?: number; msg?: string; cost_money?: number }, l
   return typeof json.cost_money === "number" ? { amount: json.cost_money, currency: "CNY", basis: "actual" } : null;
 }
 
-/** Latest posts of one account (first page, newest first). `window` buckets the receipt identity. */
-export async function mpHistory(ghid: string, opts: { subject: string; window: string }): Promise<MpHistory> {
+/** Latest posts of one account (first page, newest first): by original id or alias, or by nickname
+ * (the API resolves and returns the account's ghid). `window` buckets the receipt identity. */
+export async function mpHistory(account: { ghid?: string; nickname?: string }, opts: { subject: string; window: string }): Promise<MpHistory> {
   const { url, key } = base();
+  const id: { ghid: string } | { nickname: string } = account.ghid ? { ghid: account.ghid } : { nickname: account.nickname ?? "" };
   const receipt = await paidRequest(
-    { service: "dajiala", purpose: "mp_history", subject: opts.subject, identity: { ghid, window: opts.window }, requestSummary: { ghid } },
+    { service: "dajiala", purpose: "mp_history", subject: opts.subject, identity: { ...id, window: opts.window }, requestSummary: { ...id } },
     async () => {
       const res = await guardedFetch(`${url}/fbmain/monitor/v3/post_history`, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ ghid, key, verifycode: "" }),
+        body: JSON.stringify({ ...id, key, verifycode: "" }),
         timeoutMs: 30_000,
         route: "direct",
       });
       if (res.status === 429 || res.status >= 500) throw new ProviderRejectedError(`dajiala HTTP ${res.status}`, res.status, true);
-      const json = JSON.parse(res.text()) as { code?: number; msg?: string; cost_money?: number };
+      const json = JSON.parse(res.text()) as { code?: number; msg?: string; cost_money?: number; data?: unknown[] };
       const cost = outcomeOf(json, "post_history");
-      return { response: json, cost, usage: { posts: Array.isArray((json as { data?: unknown[] }).data) ? (json as { data: unknown[] }).data.length : 0 } };
+      return { response: json, cost, usage: { posts: Array.isArray(json.data) ? json.data.length : 0 } };
     },
   );
-  const json = receipt.response as { data?: MpPost[]; nickname?: string; remain_money?: number };
-  return { posts: json.data ?? [], nickname: json.nickname ?? null, remainMoney: json.remain_money ?? null, receiptId: receipt.receiptId, reused: receipt.reused };
+  const json = receipt.response as { data?: MpPost[]; nickname?: string; ghid?: string; remain_money?: number };
+  return { posts: json.data ?? [], nickname: json.nickname ?? null, ghid: json.ghid ?? null, remainMoney: json.remain_money ?? null, receiptId: receipt.receiptId, reused: receipt.reused };
 }
 
 /** Plain-text body of one article (mode 1: text with image markers). */

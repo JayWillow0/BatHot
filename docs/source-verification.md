@@ -133,6 +133,21 @@ LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复
 
 「一手」tab 的可行路径：启用公众号采集（DAJIALA key，宁德/比亚迪/阳光等官方公众号即官方账号一手）——需先在后台「预算」设熔断再启用，`.env` 由 LiuYang 本人操作。
 
+### 2026-10-19 二次追加：官方公众号一手信源上架（禁用待 key）
+
+背景：LiuYang 指示加宁德/比亚迪/阳光等官方公众号。微信生态封闭（搜索引擎不收录 mp 文章、搜狗认证号索引已废——查"宁德时代"返回"暂无官方认证订阅号"），ghid/微信号在免付费通道下无法可靠验证，**禁止猜测**（错账号=错误的一手内容）。dajiala 列表接口支持 `nickname` 参数直查（¥0.16/次）并返回 ghid，为此共享层做了两处小改动：`providers/dajiala.ts` mpHistory 支持按 nickname 查询并回传解析出的 ghid；`sources/mp.ts` 配置解析顺序 ghid→wxid→nickname，首次成功后把 ghid 存进 cursor（后续按 ¥0.14 的 ghid 价走，身份稳定）。
+
+| 信源 id | 昵称（待 dajiala 解析） | owner_entity | 状态 |
+|---|---|---|---|
+| mp-catl | 宁德时代 | catl | 🟡 已入库 disabled（T1 first_party，240min） |
+| mp-byd | 比亚迪 | byd | 🟡 同上。注：用品牌主号"比亚迪"（确定存在），内容偏汽车，靠预筛+评分过滤；如确认存在"比亚迪储能"号可后台改名 |
+| mp-sungrow | 阳光电源 | sungrow | 🟡 同上 |
+| mp-hithium | 海辰储能 | hithium | 🟡 同上 |
+| mp-huawei-dp | 华为数字能源 | huawei-digital-power | 🟡 同上 |
+| mp-rept | 瑞浦兰钧 | rept | 🟡 同上；若 dajiala 报无此号，可能实名是"瑞浦兰钧能源"，启用后按报错改 |
+
+启用步骤（LiuYang 本人操作，顺序不可反）：① `node scripts/init-env.ts` 或手动在 `.env` 配 `DAJIALA_KEY`；② 后台「设置 → 预算」给 dajiala 设日/时熔断（建议从保守值起步：6 号 × 6 次/天 × ¥0.14 ≈ ¥5/天，可先设 ¥5/天）；③ 后台信源页逐个启用（或 SQL `UPDATE sources SET enabled = true WHERE kind = 'mp_account'`）；④ 首轮抓取后核对每个号实际拉到的文章确实是对应公司的（nickname 解析错号的兜底检查）。成本锚点：列表 ¥0.14/次（昵称 ¥0.16）、正文 ¥0.03/篇、首检窗口 7 天上限 8 篇/号。
+
 ## 本机网络环境备忘
 
 - 出站经 Clash 类代理（127.0.0.1:7890 开放）；github.com 网页偶发超时（api.github.com 稳定）、huggingface.co 超时（hf-mirror.com 可用）、export.arxiv.org 偶发超时。
