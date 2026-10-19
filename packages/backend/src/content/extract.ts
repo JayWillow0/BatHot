@@ -16,10 +16,10 @@ export interface ExtractedBody {
   html: string;
   text: string;
   images: Array<{ kind: "image"; url: string; width: number | null; height: number | null }>;
-  via: "readability" | "jina";
+  via: "readability" | "jina" | "selector";
 }
 
-const MIN_BODY_CHARS = 200;
+export const MIN_BODY_CHARS = 200;
 
 export function readable(html: string, url: string): ExtractedBody | null {
   const { document } = parseHTML(html);
@@ -45,6 +45,30 @@ export function readable(html: string, url: string): ExtractedBody | null {
   return { html: clean, text, images, via: "readability" };
 }
 
+/**
+ * The page's own content node (config.detail.bodySelector): for builder pages whose markup Readability
+ * cannot score at all. Same cleaning and limits as the Readability path; a missing or thin node returns
+ * null so the caller falls through to its other body sources.
+ */
+export function selectorBody(html: string, url: string, selector: string): ExtractedBody | null {
+  const { document } = parseHTML(html);
+  const node = document.querySelector(selector);
+  if (!node) return null;
+  const inner = node.innerHTML ?? "";
+  if (!inner.trim()) return null;
+  const clean = trimTrailingChrome(sanitizeBody(inner, url));
+  const text = stripTags(clean);
+  if (text.trim().length < MIN_BODY_CHARS) return null;
+  const images: ExtractedBody["images"] = [];
+  for (const m of clean.matchAll(/<img\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)) {
+    const w = /\bwidth="(\d+)"/.exec(m[0]);
+    const h = /\bheight="(\d+)"/.exec(m[0]);
+    images.push({ kind: "image", url: m[1]!.replace(/&amp;/g, "&"), width: w ? Number(w[1]) : null, height: h ? Number(h[1]) : null });
+    if (images.length >= 12) break;
+  }
+  return { html: clean, text, images, via: "selector" };
+}
+
 function markdownToHtml(md: string): string {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const inline = (s: string) =>
@@ -68,12 +92,13 @@ function markdownToHtml(md: string): string {
     .join("");
 }
 
-export async function extractFromUrl(url: string, opts: { allowJina: boolean; subject: string }): Promise<ExtractedBody | null> {
+export async function extractFromUrl(url: string, opts: { allowJina: boolean; subject: string; headers?: Record<string, string>; bodySelector?: string }): Promise<ExtractedBody | null> {
   try {
-    const res = await guardedFetch(url, { timeoutMs: 20_000, maxBytes: 6 * 1024 * 1024 });
+    const res = await guardedFetch(url, { headers: opts.headers, timeoutMs: 20_000, maxBytes: 6 * 1024 * 1024 });
     const type = res.headers.get("content-type") ?? "";
     if (res.status === 200 && /html/.test(type)) {
-      const got = readable(res.text(), res.url);
+      const page = res.text();
+      const got = opts.bodySelector ? selectorBody(page, url, opts.bodySelector) : readable(page, res.url);
       if (got) return got;
     }
   } catch {
@@ -105,11 +130,12 @@ export function pageFetchable(url: string, sourceKind: string): boolean {
 
 /** Fetches and stores the body of one article. Unconfirmed bodies are recorded as such. */
 export async function extractArticleBody(articleId: string, allowJina = process.env.JINA_BODY_FALLBACK !== "false"): Promise<"ok" | "unconfirmed" | "skipped"> {
-  const [a] = await sql<{ id: string; url: string; body_status: string; revision: number; x_post: { tweetId?: string } | null }[]>`
-    SELECT id, url, body_status, revision, x_post FROM articles WHERE id = ${articleId}`;
+  const [a] = await sql<{ id: string; url: string; body_status: string; revision: number; x_post: { tweetId?: string } | null; source_headers: Record<string, string> | null; body_selector: string | null }[]>`
+    SELECT a.id, a.url, a.body_status, a.revision, a.x_post, s.config->'headers' AS source_headers, s.config->'detail'->>'bodySelector' AS body_selector
+    FROM articles a JOIN sources s ON s.id = a.source_id WHERE a.id = ${articleId}`;
   if (!a || a.body_status === "ok") return "skipped";
   if (a.x_post?.tweetId) return extractXArticle(a.id, a.x_post.tweetId);
-  const got = await extractFromUrl(a.url, { allowJina, subject: `article:${a.id}` });
+  const got = await extractFromUrl(a.url, { allowJina, subject: `article:${a.id}`, headers: a.source_headers ?? undefined, bodySelector: a.body_selector ?? undefined });
   if (!got) {
     await sql`UPDATE articles SET body_status = 'unconfirmed', updated_at = now() WHERE id = ${articleId} AND body_status <> 'ok'`;
     return "unconfirmed";

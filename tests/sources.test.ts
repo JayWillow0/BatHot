@@ -52,6 +52,17 @@ const pages: Record<string, (cdn: string) => string> = {
   "/ld-post": () =>
     `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Blog"},` +
     `{"@type":"BlogPosting","headline":"Turn REST APIs into MCP tools","datePublished":"2026-09-24"}]}</script></head><body><p>Post</p></body></html>`,
+  // CNESA as served on 2026-10-19, cut down: WPBakery chrome around an article_content of short
+  // paragraphs with empty <p><br></p> between them — markup the generic reader scores to nothing.
+  "/builder-post": () =>
+    `<html><body><header><a href="/information/?column_id=1">联盟观点</a><a href="/information/?column_id=2">市场动态</a>` +
+    `<a href="/information/?column_id=3">政策动态</a><a href="/information/?column_id=4">企业动态</a><a href="/about">关于我们</a></header>` +
+    `<div class="fs-16 text-black"><div class="article_content"><p>各市发展改革委（能源局），各市供电公司，各有关企业：</p><p><br></p>` +
+    `<p>为积极适应新能源发电市场化改革新形势新要求，推动新能源与新型储能协同健康发展，依据有关文件精神，现就加快推动新能源场站配建储能高质量发展通知如下。</p><p><br></p>` +
+    `<p>一、支持新能源场站合理配建新型储能。新建新能源场站应当按装机比例配置储能设施，鼓励共享储能模式，配建储能可与新能源场站联合参与电力市场交易。</p><p><br></p>` +
+    `<p>二、规范新能源场站配建储能办理流程。配建储能项目依法依规办理备案、并网手续，电网企业应当及时受理并网申请，明确并网时限与服务标准。</p><p><br></p>` +
+    `<p>三、优化新能源与配建储能参与市场交易机制。支持配建储能参与中长期、现货与辅助服务市场，完善调度运行机制，保障合理收益。</p></div></div>` +
+    `<footer><a href="/contact">联系方式</a><a href="/sitemap">网站地图</a></footer></body></html>`,
   "/cdn/static/js/lib-react.a6be410a.js": () => '"use strict";(self.webpackChunk=self.webpackChunk||[]).push([["lib-react"],{}]);',
   "/cdn/static/js/index.c5195ace.js": (cdn) =>
     '(()=>{var e={},a={};function t(d){return a[d]}t.u=e=>"static/js/async/"+e+"."+({6159:"4efb0769",7298:"a1b2c3d4",8557:"2d420be2"})[e]+".js",' +
@@ -228,4 +239,13 @@ test("dates in yyyymmdd and in JSON-LD are read", async () => {
   assert.deepEqual(days.map((c) => c.publishedAt?.toISOString() ?? null), ["2026-09-22T00:00:00.000Z", null], "February 30 is no date");
   const got = await fetchDetail(`${site}/ld-post`, { id: "test-feed", config: { detail: { maxFetches: 20 } } } as never, { date: true, title: false, summary: false, body: false });
   assert.equal(got.publishedAt?.toISOString(), "2026-09-24T00:00:00.000Z");
+});
+
+test("a detail bodySelector reads builder pages the generic reader cannot", async () => {
+  const source = { id: "test-feed", config: { detail: { maxFetches: 20, bodySelector: ".article_content" } } } as never;
+  const got = await fetchDetail(`${site}/builder-post`, source, { date: false, title: false, summary: false, body: true });
+  assert.ok(got.body, "the configured node is the body");
+  assert.equal(got.body!.via, "selector");
+  assert.match(got.body!.text, /加快推动新能源场站配建储能高质量发展通知如下/);
+  assert.ok(!/联盟观点|网站地图/.test(got.body!.text), "nav and footer chrome stay out");
 });

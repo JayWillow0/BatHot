@@ -97,8 +97,44 @@ LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复
 - 同仓库词表中的 TPE（TOC63）与 TIE（TOC41）也实测可达（HTTP 200），但偏电力电子/工业电子，电池命中率低于上述 4 刊，暂不上架；需要时在后台直接加即可。
 - 6 条信源为 5×期刊流（T1/120min）+ 1×关键词流（T2/120min）+ 1×arXiv 流（T1_5/60min），增量处理量以预筛调用为主，对 3000/天熔断余量影响可忽略。
 
+## 2026-10-19 追加：ind 中文信源修复与机构信源补盲
+
+背景：主站「一手」「BMS算法」「教程」tab 为空、主题页 9/30 空。排查结论：cbea.com 连续失败（2026-10-16 起 HTTP 403，后叠 DNS 瞬时故障）、无任何 first_party 信源、中文内容供给不足。本次修复 cbea、新增 CNESA 三栏目；「一手」tab 受限于大厂官网不可爬（见下），待公众号通道启用后补。
+
+### 修复
+
+- **cbea.com 403 根因**：站点 WAF 按 User-Agent 拦截——`BatHotBot` 爬虫 UA 返回 403，浏览器 UA 返回 200（http 80，0.2s）。共享层新增 web_list/rss 信源 `headers` 配置（列表页、详情页、正文抽取三处透传，与 json_list 既有机制一致），cbea 信源 config 已配 Chrome UA，抓取恢复（health=ok，首导 8 篇）。
+- **CNESA 三栏目上架**（T1_5 机构信源、非一手，同 Faraday 先例；2026-10-19 首抓各 6 条全部成功）：
+
+| 信源 id | 栏目 | URL | 实测 |
+|---|---|---|---|
+| web-cnesa-policy | 政策动态 | https://www.cnesa.org/information/?column_id=3 | 🟢 BatHotBot UA 200；`div.policy-list` 6 条；详情页 `.article_content` 正文可抽 |
+| web-cnesa-market | 市场动态 | https://www.cnesa.org/information/?column_id=2 | 🟢 同结构，6 条 |
+| web-cnesa-company | 企业动态 | https://www.cnesa.org/information/?column_id=4 | 🟢 同结构，6 条 |
+
+选择器：`itemSelector: div.policy-list`、`linkSelector: a`（href `/information/detail/?column_id=N&id=N`，title 属性兜底）、`titleSelector: .fs-18 .text-bar1`、`publishedAtSelector: .text-999`（`YYYY-MM-DD HH:mm`）。
+
+### 一手信源候选实测（全部不可上架）
+
+| 站点 | 结论 |
+|---|---|
+| tesla.com/blog/rss | 🔴 Akamai 403 Access Denied |
+| fluenceenergy.com | 🔴 Cloudflare 人机验证（rss.xml 与首页均 403 challenge） |
+| catl.com（en/news、cn/news、rss.xml） | 🔴 列表 JS 渲染（`javascript:;` 占位链接），rss.xml 301→404 |
+| digitalpower.huawei.com/en/news | 🔴 JS 应用壳（380KB 无正文链接） |
+| sungrowpower.com（中英文） | 🔴 中文站 news.html 列表 AJAX 加载；en 站无 RSS（rss.xml 404） |
+| evebattery.com/en/news | 🔴 列表 JS 渲染（82KB 仅导航链接） |
+| hithium.com/en/news | 🔴 JS SPA（正文链接不渲染） |
+| pylontech.com.cn/news | 🔴 6.9KB JS 壳 |
+| byd.com（en/eu news） | 🔴 404 / Error 页 |
+| calb-tech.com/en/news | 🔴 403 |
+| gotion.com/feed/ | 🔴 WordPress 死站（最新文章为 2018 年占位 Hello world） |
+| nea.gov.cn 能源要闻 | 🔴 Vue 渲染（列表经 JS API 加载） |
+
+「一手」tab 的可行路径：启用公众号采集（DAJIALA key，宁德/比亚迪/阳光等官方公众号即官方账号一手）——需先在后台「预算」设熔断再启用，`.env` 由 LiuYang 本人操作。
+
 ## 本机网络环境备忘
 
 - 出站经 Clash 类代理（127.0.0.1:7890 开放）；github.com 网页偶发超时（api.github.com 稳定）、huggingface.co 超时（hf-mirror.com 可用）、export.arxiv.org 偶发超时。
 - 国内站点（gg-lb.com）在本机直连与代理模式均不通，但 DNS 正常——部署到国内云服务器后预期可用，届时在后台试抓验证。
-- https 不可达但 http 可达的站点（cbea.com、li-b.cn）已按 http 录入。
+- https 不可达但 http 可达的站点（cbea.com、li-b.cn）已按 http 录入；cbea.com 另按 UA 拦截（爬虫 UA 403、浏览器 UA 200），已配 `headers.user-agent` 绕过（2026-10-19）。
