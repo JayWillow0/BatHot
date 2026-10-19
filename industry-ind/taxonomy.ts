@@ -15,8 +15,7 @@ export const CATEGORIES = [
   { key: "bms-algorithm", label: "BMS算法", section: "BMS与算法", guide: "BMS 硬件与算法、SOC/SOH/SOP 估计、均衡、预测性维护、云端电池管理、数字孪生" },
   { key: "safety", label: "安全", section: "安全与标准", guide: "电站火灾与热失控事故、召回、安全标准与认证、安全新技术" },
   { key: "overseas", label: "海外", section: "海外动态", guide: "海外市场政策、大型项目、贸易壁垒与关税、出海建厂" },
-  { key: "opinion", label: "观点", section: "观点与教程", guide: "行业判断、趋势分析、复盘、访谈与评论" },
-  { key: "tip", label: "教程", section: "观点与教程", guide: "技术科普、原理解读、选型指南与工具教程" },
+  { key: "opinion", label: "观点", section: "观点", guide: "行业判断、趋势分析、复盘、访谈、评论、技术科普与选型指南" },
 ] as const;
 
 /**
