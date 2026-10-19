@@ -164,7 +164,7 @@ LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复
 | faraday.ac.uk/feed/ | 🟢 200（ind 同源在用） | 上架 acad：rss-faraday-institution（T1_5 机构），首抓 10 篇 |
 | comsol.com/blogs/rss | 🟢 200、11 条 | 上架：rss-comsol-blog（**T1 first_party**，COMSOL 官方博客=实体一手；内容偏通用多物理，靠预筛+评分过滤，电池向教程文可喂"教程"tab），首抓 10 篇 |
 | batteryarchive.org | 🟡 站点可达但无更新流（cycle_list/study_summaries 是数据浏览器页，无 RSS/news） | 不录入；该主题只能靠论文/期刊提及自然填充 |
-| nrel.gov | 🔴 本机直连超时（rss.xml/press-releases.xml 均 000） | 不录入；同 hf 恢复路径（EGRESS_PROXY_URL）后可重试 |
+| nrel.gov | 🔴 本机不可达，且**三条路全死**：直连超时、宿主机走 Clash 7890 亦 SSL 失败（代理出口同样被拒）、80 端口 DNS 不解析 | 官网通道放弃。降级方案已上：`rss-gnews-nrel`（Google News RSS `q=NREL+battery`，容器直连实测 200/66 条），**T2 聚合 + 降级注明**——局限：条目链接是 news.google.com JS 中转页（无 302），正文不可抽、站内点击经 Google 跳转，仅标题级分析；T2 76 门槛下仅重大新闻进精选，NREL 主题靠被选条目的 NREL 标签缓慢填充（2026-10-19 首抓 8 篇入库） |
 
 校准准备：`.data/gold-candidates-acad.jsonl`（19 条：观点/EIS ≥45 分临界 9 条 + 已精选对照 10 条，gold.decision 预填当前系统判定）——**LiuYang 逐条翻改不同意的判定后**另存 `.data/gold.jsonl`，跑 `node --env-file=.env scripts/eval-selection.ts --gold .data/gold.jsonl` 得出门槛/提示词是否调整的依据（.data/ 已在 .gitignore，不入库）。
 
