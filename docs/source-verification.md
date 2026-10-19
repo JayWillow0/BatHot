@@ -168,6 +168,14 @@ LiuYang 口述的四个关注方向，翻译为可持续检索流（OpenAlex 复
 
 校准准备：`.data/gold-candidates-acad.jsonl`（19 条：观点/EIS ≥45 分临界 9 条 + 已精选对照 10 条，gold.decision 预填当前系统判定）——**LiuYang 逐条翻改不同意的判定后**另存 `.data/gold.jsonl`，跑 `node --env-file=.env scripts/eval-selection.ts --gold .data/gold.jsonl` 得出门槛/提示词是否调整的依据（.data/ 已在 .gitignore，不入库）。
 
+## 2026-10-19 追加：Battery Imaging Library（LiuYang 指示，acad 信源 46 → 53 域内含此流）
+
+| 信源 | 类型 | 接入 | 实测 |
+|---|---|---|---|
+| zen-bil（Battery Imaging Library） | json_list | Zenodo 社区端点 `api/zenodo.org/api/communities/batteryimaginglibrary/records?sort=mostrecent` | 🟢 489 条记录，最新 2026-04-08（S3DXRD 批次） |
+
+说明：batteryimazinglibrary.com 本体是无 RSS 的 SPA（JS 渲染、无公开 API、bundle 内无后端端点），站级 changelog 年更 2-3 条；其数据本体托管在 Zenodo 社区（489 个数据集记录），社区端点直接增量监控新数据集入库，故接入社区流而非网站。注意 Zenodo 搜索 API 的 `q=communities:xxx` 语法返回 400，社区专用端点 `/api/communities/{id}/records` 正常，sort 值为 `mostrecent`（无下划线）。抓取间隔 720 分钟（数据集发布稀疏）。
+
 ## 本机网络环境备忘
 
 - 出站经 Clash 类代理（127.0.0.1:7890 开放）；github.com 网页偶发超时（api.github.com 稳定）、huggingface.co 超时（hf-mirror.com 可用）、export.arxiv.org 偶发超时。

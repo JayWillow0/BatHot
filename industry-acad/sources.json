@@ -1282,6 +1282,38 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false
+    },
+    {
+      "id": "zen-bil",
+      "name": "Battery Imaging Library",
+      "kind": "json_list",
+      "config": {
+        "url": "https://zenodo.org/api/communities/batteryimaginglibrary/records?sort=mostrecent&size=20",
+        "itemsPath": "hits.hits",
+        "titlePaths": [
+          "metadata.title"
+        ],
+        "summaryPaths": [
+          "metadata.description"
+        ],
+        "publishedAtPath": "created",
+        "externalIdPath": "id",
+        "urlTemplate": "https://zenodo.org/records/{id}",
+        "_aihot": {
+          "initialBackfillLimit": 8
+        }
+      },
+      "tier": "T1_5",
+      "first_party": false,
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 720,
+      "tags": [
+        "数据仓库",
+        "成像"
+      ],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
     }
   ]
 }
