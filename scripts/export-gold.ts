@@ -75,7 +75,11 @@ for (const [stratum, share] of Object.entries(QUOTA)) {
 const order = { "far-below": 0, below: 1, near: 2, above: 3, "far-above": 4 };
 sampled.sort((a, b) => order[a.stratum] - order[b.stratum] || a.r.score - b.r.score);
 
-const bodyOf = (r: Row) => (r.body_text && r.body_text.trim() ? r.body_text : r.excerpt ?? "").slice(0, 4000);
+const bodyOf = (r: Row) => {
+  // A few feeds store the literal string "null"; treat it as no body.
+  const raw = [r.body_text, r.excerpt].find((v) => typeof v === "string" && v.trim() && v.trim() !== "null");
+  return (raw ?? "").slice(0, 4000);
+};
 for (const s of sampled) {
   caseNo += 1;
   const line = {

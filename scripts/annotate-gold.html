@@ -156,7 +156,8 @@ function render() {
     `<span class="chip">${r.caseId}</span>`,
   ].join("");
   $("title").textContent = m.title || "（无标题）";
-  const bodyText = (m.bodyOriginal || m.bodyZh || "").trim();
+  const rawBody = m.bodyOriginal || m.bodyZh || "";
+  const bodyText = (rawBody === "null" || rawBody === "undefined" ? "" : rawBody).trim();
   const b = $("body");
   b.textContent = bodyText || "（无正文，仅凭标题判断）";
   b.classList.toggle("collapsed", bodyText.length > 600);
