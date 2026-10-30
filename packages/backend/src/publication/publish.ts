@@ -1,3 +1,4 @@
+import { normalizedDoiUrl } from "../lib/doi.ts";
 // Publishing: derive the public projection of one article from its material, the latest judgement,
 // manual overrides and grouping, then record selected-set changes in the sync ledger.
 // Rebuilding only re-reads stored results; it never calls a model.
@@ -121,7 +122,7 @@ export function v1Payload(p: {
     originalTitle: p.originalTitle,
     summary: p.summary,
     source: { name: p.sourceName },
-    links: { aihot, original: p.url },
+    links: { aihot, original: normalizedDoiUrl(p.url) },
     publishedAt: p.publishedAt ? p.publishedAt.toISOString() : null,
     discoveredAt: p.discoveredAt.toISOString(),
     category: toPublicApiCategory(p.category),

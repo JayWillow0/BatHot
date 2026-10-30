@@ -1,3 +1,5 @@
+import { HOT } from "@aihot/industry/hot";
+import { loadResearchDiscovery } from "../publication/research.ts";
 // Reading the latest published hot ranking. The web shows heat values; machine exits only ranks.
 import type { HotParticipant, HotStripEntry } from "@aihot/contracts/site";
 import { sql } from "../db.ts";
@@ -121,6 +123,13 @@ export async function rankingExtras(ranking: HotRanking) {
 
 /** Home "current hot" strip: 3–5 entries from the same ranking, hidden when there are fewer than 3. */
 export async function loadHotStrip(): Promise<HotStripEntry[] | null> {
+  if (HOT.mode === "research") {
+    const d = await loadResearchDiscovery();
+    const entries = [...d.works.slice(0, 3), ...d.resources.slice(0, 2)];
+    return entries.map((e, i) => ({ rank: i + 1, title: e.item.title, heat: 0, trend: "unknown",
+      storyPublicId: null, itemId: e.item.id, participants: [], participantCount: 0,
+      discoveryKind: e.kind, discoveryReason: e.reason, sourceName: e.item.source.name, originalUrl: e.originalUrl }));
+  }
   const ranking = await latestHotRanking();
   if (!ranking || ranking.entries.length < 3) return null;
   const extras = await rankingExtras(ranking);

@@ -1,3 +1,5 @@
+import { ResearchBoard } from "../features/feed/ResearchBoard";
+import { DISCOVERY } from "@aihot/industry/discovery";
 import { SITE, withSubject } from "@aihot/industry/site";
 import { HOT } from "@aihot/industry/hot";
 import { hotHoursLabel } from "@aihot/contracts/hot";
@@ -19,8 +21,8 @@ export async function loader({ request }: { request: Request }) {
 
 export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
   return pageMeta({
-    title: withSubject("热点榜"),
-    description: `过去 ${hotHoursLabel(data?.hot.windowHours ?? HOT.windowHours)} ${SITE.subject}圈讨论最多的 10 个事件：热度指数、趋势与组成热度的公开来源。`,
+    title: HOT.mode === "research" ? "研究发现" : withSubject("热点榜"),
+    description: HOT.mode === "research" ? `近 ${HOT.windowHours / 24} 天的新工作、数据与工具。${DISCOVERY.description}按方向与材料状态筛选。` : `过去 ${hotHoursLabel(data?.hot.windowHours ?? HOT.windowHours)} ${SITE.subject}圈讨论最多的 10 个事件：热度指数、趋势与组成热度的公开来源。`,
     path: "/hot",
     image: "/og/pages/hot.png",
   });
@@ -225,6 +227,7 @@ function Row({ e }: { e: HotEntryView }) {
 
 export default function HotPage() {
   const { hot } = useLoaderData<typeof loader>();
+  if (hot.mode === "research") return <ResearchBoard discovery={hot.discovery ?? { works: [], resources: [] }} />;
   const [lead, ...rest] = hot.entries;
   const runners = rest.slice(0, 2);
   const others = rest.slice(2);

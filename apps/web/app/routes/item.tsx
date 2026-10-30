@@ -1,3 +1,4 @@
+import { EvidenceLabel } from "../features/feed/Evidence";
 import { SITE, withSubject } from "@aihot/industry/site";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLoaderData, useNavigate } from "react-router";
@@ -98,6 +99,7 @@ async function shareOrCopy(item: Pick<SiteItemDetail, "id" | "title">): Promise<
 export default function ItemPage() {
   const { item } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
+  const clue = item.evidence?.level === "title_only" || item.evidence?.level === "unconfirmed";
   const hasTranslation = item.hasTranslation;
   const lang = item.bodyLanguage;
   const [posterRequested, setPosterRequested] = useState(false);
@@ -123,6 +125,7 @@ export default function ItemPage() {
   const bodyLabel = !item.body ? null : lang === "zh" && item.body.zhKind === "translation" ? "正文 · AI 翻译" : lang === "original" && hasTranslation ? "正文 · 原文" : "正文";
   const isX = item.channel === "x" && !!item.x;
   const publishedIso = item.publishedAt ?? item.discoveredAt;
+  const dateLabel = item.publishedAt ? "来源日期" : "本站收录";
   const summaryOnly = item.readingMode === "summary-only";
   const showOutline = item.outline.length >= 3;
   const originalLabel = isX ? "在 X 查看原推" : "打开原文";
@@ -184,8 +187,8 @@ export default function ItemPage() {
   );
   const verdict = (item.selected || item.score !== null) && (
     <div className="flex items-center gap-2">
-      {item.selected && <SelectedBadge />}
-      <ScoreLabel score={item.score} />
+      {item.selected && !clue && <SelectedBadge />}
+      <ScoreLabel score={clue ? null : item.score} />
     </div>
   );
 
@@ -197,7 +200,7 @@ export default function ItemPage() {
       <div className="mt-1 text-[12.5px] leading-relaxed text-ink-3">
         {isX ? `@${item.x!.handle} · X` : item.author ?? hostOf(item.links.original)}
       </div>
-      <div className="mt-3 text-[12px] text-ink-4">发布时间</div>
+      <div className="mt-3 text-[12px] text-ink-4">{dateLabel}</div>
       <time dateTime={publishedIso} className="mono mt-0.5 block text-[12.5px] text-ink-2">
         {fullDateTime(publishedIso)}
       </time>
@@ -287,22 +290,26 @@ export default function ItemPage() {
             {isX && <span>· @{item.x!.handle} · X</span>}
             {item.author && !isX && <span>· {item.author}</span>}
             <span>·</span>
-            <time dateTime={publishedIso} className="mono">{fullDateTime(publishedIso)}</time>
+            <span>{dateLabel}</span><time dateTime={publishedIso} className="mono">{fullDateTime(publishedIso)}</time>
             <span suppressHydrationWarning>· {relativeTime(publishedIso)}</span>
-            {item.selected && (
+            {item.selected && !clue && (
               <span className="ml-1 lg:hidden">
                 <SelectedBadge />
               </span>
             )}
             {item.score !== null && (
               <span className="ml-1 lg:hidden">
-                <ScoreLabel score={item.score} />
+                <ScoreLabel score={clue ? null : item.score} />
               </span>
             )}
           </div>
           {!isX && <h1 className="text-[26px] font-bold leading-[1.38] tracking-[-0.01em] text-ink lg:text-[32px] lg:leading-[1.34] xl:text-[36px] xl:leading-[1.3]">{item.title}</h1>}
           {!isX && item.originalTitle && <p className="mt-2.5 text-[14px] leading-relaxed text-ink-4">{item.originalTitle}</p>}
 
+          <EvidenceLabel evidence={item.evidence} detail />
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-3">本站收录：{fullDateTime(item.discoveredAt)}
+            {item.evidence?.sourceDateKind === "future_issue" && item.evidence.sourceDate && <> · 来源标注的未来日期（可能为卷期日期）：{fullDateTime(item.evidence.sourceDate)}；不代表已经发表或产生新进展</>}
+          </p>
           {item.summary && (
             <section className={isX ? "mt-4" : "mt-7 xl:mt-8"}>
               <div className="mb-2 text-[12px] font-semibold text-accent">{summaryOnly ? "摘要" : "模型导读"}</div>

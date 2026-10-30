@@ -1,3 +1,4 @@
+import { HOT } from "@aihot/industry/hot";
 import { Link } from "react-router";
 import type { HotStripEntry } from "@aihot/contracts/site";
 import { IconArrowRight, IconMinus, IconTrendDown, IconTrendUp } from "../../components/icons";
@@ -26,6 +27,16 @@ function TrendMark({ trend }: { trend: HotStripEntry["trend"] }) {
  */
 export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
   if (entries.length === 0) return null;
+  if (HOT.mode === "research") return (
+    <section aria-label="研究发现" className="card mb-6 px-4 py-4 lg:px-5">
+      <div className="mb-3 flex items-center justify-between"><h2 className="text-[15px] font-semibold">研究发现</h2><Link to="/hot" className="text-[13px] text-accent">新工作与资源 →</Link></div>
+      <ul className="divide-y divide-line-soft">{entries.map((e) => <li key={e.itemId} className="py-2.5">
+        <Link to={hrefOf(e)} className="text-[14px] font-semibold hover:text-accent">{e.title}</Link>
+        <p className="mt-1 text-[12px] text-ink-3">{e.discoveryKind === "resource" ? "数据与工具" : "相关新工作"} · {e.discoveryReason}</p>
+        {e.originalUrl && <a className="mt-1 inline-block text-[12px] text-accent hover:underline" href={e.originalUrl} target="_blank" rel="noopener noreferrer">原文 · {e.sourceName} ↗</a>}
+      </li>)}</ul>
+    </section>
+  );
   return (
     <section
       aria-labelledby="hot-topics"

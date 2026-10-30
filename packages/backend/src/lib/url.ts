@@ -1,6 +1,7 @@
 // URL normalisation for material identity, and the fetcher's network guard.
 import { lookup } from "node:dns/promises";
 import net from "node:net";
+import { normalizedDoiUrl } from "./doi.ts";
 
 const TRACKING_PARAMS = /^(utm_[a-z]+|spm|from|ref|ref_src|ref_url|source|share_source|share_token|fbclid|gclid|igshid|mc_cid|mc_eid|_hsenc|_hsmi|scene|chksm|sessionid|srcid|clicktime|enterid|mkt_tok)$/i;
 
@@ -8,7 +9,7 @@ const TRACKING_PARAMS = /^(utm_[a-z]+|spm|from|ref|ref_src|ref_url|source|share_
 export function normalizeUrl(input: string): string | null {
   let u: URL;
   try {
-    u = new URL(input.trim());
+    u = new URL(normalizedDoiUrl(input.trim()));
   } catch {
     return null;
   }

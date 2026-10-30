@@ -1,3 +1,4 @@
+import { EvidenceLabel } from "./Evidence";
 // One report in a feed. Desktop (≥ 961px): a white card beside the time rail. Mobile: a compact row
 // with a divider, the reason in a grey box. One markup, two presentations, as on the original site.
 import { memo } from "react";
@@ -22,6 +23,7 @@ export interface FeedItemProps {
 }
 
 export const FeedItem = memo(function FeedItem({ item, group, filters, read = false, onOpen, showTags = false }: FeedItemProps) {
+  const clue = item.evidence?.level === "title_only" || item.evidence?.level === "unconfirmed";
   const isX = item.channel === "x" && !!item.x;
   const open = () => onOpen?.(item.id);
   const showSources = !!group && (group.additionalSourceCount > 0 || (group.developmentCount <= 1 && group.reportCount > 1));
@@ -32,17 +34,17 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
     <article className="relative min-w-0 lg:card lg:card-hover lg:px-[18px] lg:pb-[14px] lg:pt-[15px]" data-item-id={item.id}>
       <header className="flex min-h-[18px] items-center gap-2 text-[12.5px] leading-[18px] text-ink-4">
         <SourceLine item={item} className="text-ink-4" />
-        {item.selected && (
+        {item.selected && !clue && (
           <span className="hidden lg:inline-flex">
             <SelectedBadge />
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
           <span className="hidden lg:inline-flex">
-            <ScoreLabel score={item.score} />
+            <ScoreLabel score={clue ? null : item.score} />
           </span>
           <span className="lg:hidden">
-            <ScoreLabel score={item.score} compact />
+            <ScoreLabel score={clue ? null : item.score} compact />
           </span>
           <span className="-my-1 hidden lg:inline-flex">
             <StarButton item={item} />
@@ -50,6 +52,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
         </span>
       </header>
 
+      <EvidenceLabel evidence={item.evidence} />
       {isX ? (
         <p className={`mt-2 whitespace-pre-line text-[15px] leading-[1.75] line-clamp-5 lg:line-clamp-4 ${read ? "text-ink-4" : "text-ink"}`}>
           <IntentLink to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">

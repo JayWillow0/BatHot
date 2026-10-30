@@ -1,3 +1,4 @@
+import { normalizedDoiUrl } from "../lib/doi.ts";
 // Reports through the public read layer: website DTOs and the v1 shapes. Only real reports are
 // listed; a missing date is a 404, never another day. Withdrawn citations are marked, not shown.
 import type { ReportCitation, ReportDetail, ReportIndexEntry, ReportNavigationEntry, ReportKind } from "@aihot/contracts/site";
@@ -126,7 +127,7 @@ function citationFrom(raw: Record<string, any>, avail: Map<string, Availability>
     title: String(raw.title ?? ""),
     summary: raw.summary ?? null,
     sourceName: String(raw.sourceName ?? raw.source?.name ?? ""),
-    sourceUrl: String(raw.sourceUrl ?? raw.links?.original ?? ""),
+    sourceUrl: normalizedDoiUrl(String(raw.sourceUrl ?? raw.links?.original ?? "")),
     sourceId: raw.sourceId ?? a?.sourceId ?? null,
     sourceIconUrl: a?.sourceIcon ? proxiedImage(a.sourceIcon, "avatar") : null,
     ...(a?.sourceIcon && proxiedImageSet(a.sourceIcon, "avatar") ? { sourceIconSrcSet: proxiedImageSet(a.sourceIcon, "avatar")! } : {}),
@@ -319,7 +320,7 @@ export async function v1Daily(date: string | "latest") {
   const raw = [...(c.sections ?? []).flatMap((s: any) => s.items ?? []), ...(c.flashes ?? [])];
   const avail = await availability([...new Set(raw.map((i: any) => i.itemId).filter(Boolean))] as string[]);
   const ok = (i: any) => !i.itemId || (avail.get(i.itemId)?.available ?? true);
-  const links = (i: any) => ({ aihot: i.itemId ? itemUrl(i.itemId) : null, original: String(i.sourceUrl ?? "") });
+  const links = (i: any) => ({ aihot: i.itemId ? itemUrl(i.itemId) : null, original: normalizedDoiUrl(String(i.sourceUrl ?? "")) });
   const url = dailyUrl(r.key);
   return {
     schemaVersion: 1 as const,

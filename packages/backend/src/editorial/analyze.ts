@@ -9,6 +9,8 @@
 //      topics and the event grouping need; it runs beside the scoring.
 // Material with only a title or a feed summary has its article page fetched before it is judged.
 import { z } from "zod";
+import { AxesSchema, normalizedScore, type AxesScore } from "./score.ts";
+import { materialLevel, MATERIAL_LABELS } from "@aihot/contracts/evidence";
 import { CATEGORY_KEYS } from "@aihot/contracts/taxonomy";
 import { CATEGORIES } from "@aihot/industry/taxonomy";
 import { SELECTION } from "@aihot/industry/selection";
@@ -32,7 +34,7 @@ export { buildMaterial, loadAnalyzeInput, type AnalyzeInputArticle };
 
 export const PROMPT_VERSIONS = {
   prefilter: promptVersion("prefilter"),
-  score: promptVersion("selection-score"),
+  score: `${promptVersion("selection-score")}:material-v2:${SELECTION.scoringVersion}:${JSON.stringify(SELECTION.weights)}`,
   understand: promptVersion("understand"),
   summarize: promptVersion("summarize-article", "summarize-article-empty", "summarize-short-post", "summarize-short-post-quoted", "summarize-long-post", "summarize-long-post-quoted", "identity-context"),
   structure: promptVersion("structure"),
@@ -90,15 +92,16 @@ export function buildScoreInput(a: AnalyzeInputArticle): string {
     const quoted = a.xPost.quoted?.text ? `\n\n[引用 ${a.xPost.quoted.handle ? `@${a.xPost.quoted.handle}` : "原推文"}]：${a.xPost.quoted.text}` : "";
     body = `${String(a.xPost.text ?? "").trim()}${quoted}`.trim();
   } else {
-    body = (a.bodyText ?? a.excerpt ?? "").trim();
+    body = a.bodyText?.trim() || a.excerpt?.trim() || "";
   }
-  if (!body) body = a.title;
-  const at = a.publishedAt ?? a.discoveredAt ?? null;
+  const level = materialLevel(a);
   return [
-    "请按系统规则评估以下单篇材料所代表的事件。只输出 attentionScore。",
-    `【发布时间（北京时间）】\n${at ? scoreInputTime(at) : ""}`,
+    SELECTION.scoringMode === "axes" ? "按系统规则输出内容类型及五轴整数分，不自行计算总分。" : "请按系统规则评估以下单篇材料所代表的事件。只输出 attentionScore。",
+    `【来源标注日期（不保证是事件发生日期）】\n${a.publishedAt ? scoreInputTime(a.publishedAt) : "未知"}`,
+    `【本站收录时间】\n${a.discoveredAt ? scoreInputTime(a.discoveredAt) : "未知"}`,
+    `【材料状态】${MATERIAL_LABELS[level]}`,
     `【标题】\n${a.title.trim()}`,
-    `【完整正文】\n${body.length > MAX_BODY_CHARS ? body.slice(0, MAX_BODY_CHARS) : body}`,
+    `【已取得材料${body.length > MAX_BODY_CHARS ? "（截断）" : ""}】\n${body ? body.slice(0, MAX_BODY_CHARS) : "未取得正文或摘要；不要将标题当成完整正文。"}`,
   ].join("\n\n");
 }
 
@@ -156,7 +159,7 @@ export interface AnalysisRun {
    * The independent score calls and the tier threshold they are held against; absent when the material
    * is not scored. `refused`: the model's content filter declined it, so it is not selected.
    */
-  scores: { model: string; threshold: number; values: number[]; receiptIds: number[]; reused: boolean; refused?: boolean } | null;
+  scores: { version?: string; axes?: AxesScore[]; model: string; threshold: number; values: number[]; receiptIds: number[]; reused: boolean; refused?: boolean } | null;
   /** The reader-facing copy: `understand` (selected, near-selected), `summarize`, `verbatim` (a Chinese short post), `none`. */
   writing: {
     kind: "understand" | "summarize" | "verbatim" | "none";
@@ -216,19 +219,26 @@ async function runScores(a: AnalyzeInputArticle, threshold: number, opts: StepOp
   const call = scoreCall(model);
   const input = buildScoreInput(a);
   const values: number[] = [];
+  const axes: AxesScore[] = [];
   const receiptIds: number[] = [];
   let reused = true;
   // One after the other: the second call reuses the provider's cached prompt.
   for (let i = 0; i < SCORE_CALLS; i++) {
     checkAnalysisRunning();
     try {
-      const res = await chatJson({
+      const request = {
         model, purpose: "score_article", subject: subjectOf(a), promptVersion: PROMPT_VERSIONS.score, system: SCORE_SYSTEM, user: input,
-        schema: ScoreSchema, temperature: call.temperature, maxTokens: call.maxTokens, timeoutMs: call.timeoutMs,
-        // Each call is its own paid request; an explicit re-evaluation gets new ones.
+        temperature: call.temperature, maxTokens: call.maxTokens, timeoutMs: call.timeoutMs,
         attemptTag: tagged(opts.attemptTag, `score-${i + 1}`),
-      });
-      values.push(res.data.attentionScore);
+      };
+      const res = SELECTION.scoringMode === "axes"
+        ? await chatJson({ ...request, schema: AxesSchema })
+        : await chatJson({ ...request, schema: ScoreSchema });
+      if ("itemType" in res.data) {
+        axes.push(res.data);
+        const score = normalizedScore(res.data, SELECTION.weights[res.data.itemType]!);
+        values.push(materialLevel(a) === "title_only" ? Math.min(30, score) : score);
+      } else values.push(res.data.attentionScore);
       receiptIds.push(res.receiptId);
       reused &&= res.reused;
     } catch (error) {
@@ -237,7 +247,7 @@ async function runScores(a: AnalyzeInputArticle, threshold: number, opts: StepOp
       throw error;
     }
   }
-  return { model, threshold, values, receiptIds, reused };
+  return { model, threshold, values, receiptIds, reused, version: SELECTION.scoringVersion, axes };
 }
 
 async function runStructure(a: AnalyzeInputArticle, opts: StepOpts): Promise<NonNullable<AnalysisRun["structure"]>> {
@@ -429,6 +439,7 @@ export async function analyzeArticle(articleId: string, opts: StepOpts = {}): Pr
   const w = run.writing;
   const detail = {
     prefilter: { label: run.prefilter.label, reason: run.prefilter.reason },
+    scoreVersion: run.scores?.version ?? null, scoreAxes: run.scores?.axes ?? [], materialLevel: materialLevel(input),
     scores: out.scores, scoreModel: out.scoreModel, threshold: out.threshold, ...(out.scoreRefused ? { scoreRefused: true } : {}),
     ...(w ? { writer: w.kind, writerModel: w.model, itemType: w.itemType ?? null, authorRole: w.authorRole ?? null } : {}),
     ...(w?.identityGuard?.outcome === "fallback" ? { identityGuard: w.identityGuard } : {}),

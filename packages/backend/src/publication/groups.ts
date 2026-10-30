@@ -1,3 +1,4 @@
+import { normalizedDoiUrl } from "../lib/doi.ts";
 // Reading-group expansions: the reports behind "另有 N 家信源报道" and the developments behind
 // "展开 N 条进展". Members must pass the same visibility, pool eligibility and parent-page filters.
 import type { CategoryKey, ChannelKey } from "@aihot/contracts/taxonomy";
@@ -66,7 +67,7 @@ export async function loadGroupReports(q: GroupReportsQuery, now = new Date()): 
         summary: m.summary,
         source: { id: m.source_id, name: m.source_name, kind: m.source_kind as never, firstParty: m.first_party, iconUrl: proxiedImage(m.icon_url, "avatar") },
         timelineAt: m.timeline_at.toISOString(),
-        originalUrl: m.url,
+        originalUrl: normalizedDoiUrl(m.url),
         selected: m.selected,
       })),
       nextCursor: next,

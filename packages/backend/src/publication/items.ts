@@ -2,11 +2,19 @@
 // items through these functions; visibility, release gate and body licences are applied here.
 import type { CategoryKey, ChannelKey } from "@aihot/contracts/taxonomy";
 import type { FeedItemSummary, ItemSummary, MediaView, SourceKind, XPostView } from "@aihot/contracts/site";
+import { materialLevel, sourceDateKind } from "@aihot/contracts/evidence";
+import { HOT } from "@aihot/industry/hot";
+import { normalizedDoiUrl } from "../lib/doi.ts";
 import { sql, type Db } from "../db.ts";
 import { proxiedImage, proxiedImageSet } from "../media/imgproxy.ts";
 import { displayTags } from "./rules.ts";
 
 export interface ItemRow {
+  evidence_body?: string | null;
+  evidence_excerpt?: string | null;
+  evidence_status?: string | null;
+  claimed_date?: Date | null;
+  score_version?: string | null;
   id: string;
   revision: number;
   title: string;
@@ -57,6 +65,9 @@ export const ITEM_COLUMNS = sql`
   p.body_mode, p.syndicate, p.indexable, p.visible_after, p.backfill, p.fact_id, p.story_id,
   s.id AS source_id, s.name AS source_name, s.kind AS source_kind, s.participation_mode AS source_mode, s.icon_url AS source_icon,
   a.x_post, a.author, a.language,
+  left(a.body_text, 1600) AS evidence_body, left(a.excerpt, 1600) AS evidence_excerpt, a.body_status AS evidence_status,
+  a.published_at_claim AS claimed_date,
+  (SELECT an.output->>'scoreVersion' FROM analyses an WHERE an.id = p.analysis_id) AS score_version,
   st.public_id::text AS story_public_id, st.title AS story_title,
   CASE WHEN p.channel = 'x' THEN tr.body_text END AS zh_text, qt.text_zh AS quoted_zh`;
 
@@ -152,7 +163,14 @@ export function xView(row: Pick<ItemRow, "x_post" | "zh_text"> & Partial<Pick<It
 
 export function toItemSummary(row: ItemRow): ItemSummary {
   const x = row.channel === "x" ? xView(row, true) : null;
+  const sourceDate = (row.published_at ?? row.claimed_date)?.toISOString() ?? null;
+  const evidence = {
+    level: materialLevel({ title: row.original_title ?? row.title, bodyText: row.evidence_body, excerpt: row.evidence_excerpt, bodyStatus: row.evidence_status, summary: row.summary }),
+    scoreVersion: row.score_version ?? null,
+    sourceDate, sourceDateKind: sourceDateKind(sourceDate, row.discovered_at.toISOString()),
+  };
   return {
+    ...(HOT.mode === "research" ? { evidence } : {}),
     id: row.id,
     revision: row.revision,
     title: row.title,
@@ -167,7 +185,7 @@ export function toItemSummary(row: ItemRow): ItemSummary {
       iconUrl: proxiedImage(row.source_icon, "avatar"),
       ...(proxiedImageSet(row.source_icon, "avatar") ? { iconSrcSet: proxiedImageSet(row.source_icon, "avatar")! } : {}),
     },
-    links: { aihot: `/items/${row.id}`, original: row.url },
+    links: { aihot: `/items/${row.id}`, original: normalizedDoiUrl(row.url) },
     publishedAt: row.published_at?.toISOString() ?? null,
     discoveredAt: row.discovered_at.toISOString(),
     timelineAt: row.timeline_at.toISOString(),
@@ -185,6 +203,7 @@ export function toItemSummary(row: ItemRow): ItemSummary {
 export function toFeedItemSummary(row: ItemRow): FeedItemSummary {
   const item = toItemSummary(row);
   return {
+    ...(item.evidence ? { evidence: item.evidence } : {}),
     id: item.id, title: item.title, summary: item.summary, reason: item.reason,
     source: { name: item.source.name }, publishedAt: item.publishedAt, timelineAt: item.timelineAt,
     category: item.category, tags: item.tags, score: item.score, selected: item.selected, channel: item.channel,

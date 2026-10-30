@@ -1,3 +1,4 @@
+import { normalizedDoiUrl } from "../lib/doi.ts";
 // Item detail and Markdown export, both behind the same visibility and licence rules.
 import type { ItemDetail, SiteItemDetail, OutlineEntry, StoryRef } from "@aihot/contracts/site";
 import TurndownService from "turndown";
@@ -162,7 +163,7 @@ export async function exportMarkdown(id: string): Promise<{ filename: string; bo
   lines.push(`- 来源：${row.source_name}`);
   lines.push(`- 发布时间：${(row.published_at ?? row.discovered_at).toISOString()}`);
   lines.push(`- ${SITE.name}：${itemUrl(row.id)}`);
-  lines.push(`- 原文：${row.url}`, "");
+  lines.push(`- 原文：${normalizedDoiUrl(row.url)}`, "");
   if (row.summary) lines.push("## 摘要", "", row.summary, "");
   if (row.selected && row.reason) lines.push("## 推荐理由", "", row.reason, "");
   if (row.channel === "x" && row.x_post?.text) {

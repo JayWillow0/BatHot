@@ -1,4 +1,5 @@
 // JSON sources: plain JSON APIs, JSON embedded in HTML (script tags, window variables).
+import { normalizedDoiUrl } from "../lib/doi.ts";
 import { credential } from "../config.ts";
 import { guardedFetch } from "../lib/http-fetch.ts";
 import { collapseWhitespace, stripTags } from "../lib/text.ts";
@@ -37,7 +38,7 @@ export function renderTemplate(template: string, item: unknown): string | null {
     }
     return raw ? String(v) : encodeURIComponent(String(v)).replace(/%2F/g, "/");
   });
-  return missing ? null : out;
+  return missing ? null : normalizedDoiUrl(out);
 }
 
 function toDate(v: unknown, unit: string | undefined): Date | null {

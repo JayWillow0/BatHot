@@ -3,7 +3,7 @@
   "info": {
     "title": "{{siteName}} Public API",
     "version": "2.0.0",
-    "description": "Anonymous, read-only API for clients and Agents. No API key is required.\n\nPicking an endpoint: show recent or today's items -> /api/v1/items. Show what is trending right now -> /api/v1/hot-topics. Show the daily digest -> /api/v1/dailies/latest. Keep a complete local copy of the selected set -> /api/v1/selected/snapshot once, then /api/v1/selected/changes forever.\n\nHow often to poll: use each response's Cache-Control s-maxage as the minimum interval, and always send If-None-Match: an unchanged resource answers 304 with an empty body. On 429 or 503, honour Retry-After. There is no push channel (no SSE, webhooks or streaming): poll on an interval.\n\nTitles and summaries are generated from third-party sources; the original is always linked in links.original.",
+    "description": "Anonymous, read-only API for clients and Agents. No API key is required.\n\nPicking an endpoint: show recent or today's items -> /api/v1/items. Show the site discovery or discussion board -> /api/v1/hot-topics (see mode). Show the daily digest -> /api/v1/dailies/latest. Keep a complete local copy of the selected set -> /api/v1/selected/snapshot once, then /api/v1/selected/changes forever.\n\nHow often to poll: use each response's Cache-Control s-maxage as the minimum interval, and always send If-None-Match: an unchanged resource answers 304 with an empty body. On 429 or 503, honour Retry-After. There is no push channel (no SSE, webhooks or streaming): poll on an interval.\n\nTitles and summaries are generated from third-party sources; the original is always linked in links.original.",
     "termsOfService": "{{siteUrl}}/terms"
   },
   "servers": [
@@ -569,8 +569,8 @@
     "/api/v1/hot-topics": {
       "get": {
         "operationId": "hotTopics",
-        "summary": "List current multi-source hot topics",
-        "description": "The current {{siteName}} Top 10, ranked by multi-source coverage and discussion heat. Each item includes a one-based rank; internal and display heat values are not returned. Uses the latest successfully published ranking, normally refreshed every five minutes. Shared caches use a 60s freshness window; poll no faster than s-maxage and use If-None-Match. If an item includes links.story, it is a human-facing HTML URL: extract its final publicId path segment and call /api/v1/stories/{publicId} for timeline JSON. Never request links.story as an API. When absent, do not construct a story id.",
+        "summary": "Get the site discovery or discussion board",
+        "description": "The site-configured board, up to 10 items. Research mode returns relevant recent works and explicit resource entries, ranked by direction, acquired evidence and recency, with no popularity boost. Discussion mode ranks multi-source coverage and discussion heat. Use mode to distinguish them. Resource status=discovered means a source supplied the URL, not verified availability, licensing or reproducibility. Poll no faster than Cache-Control s-maxage and send If-None-Match. links.story is an optional nullable HTML URL; only extract a publicId when a non-null value is present.",
         "responses": {
           "200": {
             "description": "OK",
@@ -2825,7 +2825,10 @@
                 "format": "uri"
               },
               "story": {
-                "type": "string",
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "format": "uri",
                 "description": "Optional human-facing HTML URL. Extract its final publicId path segment and call /api/v1/stories/{publicId} for JSON; never request this URL as an API. Do not construct story ids when absent."
               }
@@ -2853,6 +2856,81 @@
           "latestAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "work",
+              "resource"
+            ],
+            "description": "Present in research mode."
+          },
+          "matchedTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dateLabel": {
+            "type": "string",
+            "description": "来源日期 or 新收录; latestAt is this work date, not the most recent duplicate."
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "url",
+                "label",
+                "status"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "status": {
+                  "const": "discovered"
+                }
+              }
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "title_only",
+                  "abstract",
+                  "body",
+                  "unconfirmed"
+                ]
+              },
+              "scoreVersion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sourceDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "sourceDateKind": {
+                "type": "string",
+                "enum": [
+                  "source",
+                  "future_issue",
+                  "unknown"
+                ]
+              }
+            }
           }
         }
       },
@@ -2876,6 +2954,14 @@
             "items": {
               "$ref": "#/components/schemas/HotTopic"
             }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "research",
+              "discussion"
+            ],
+            "description": "Absent in older discussion deployments; research mode always supplies it."
           }
         }
       },

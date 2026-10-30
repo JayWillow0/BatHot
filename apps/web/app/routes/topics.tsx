@@ -1,3 +1,4 @@
+import { TOPIC_GROUPS } from "@aihot/industry/discovery";
 import { SITE } from "@aihot/industry/site";
 import { Link, useLoaderData } from "react-router";
 import { apiGet } from "../lib/api.server";
@@ -26,11 +27,7 @@ export function headers() {
   return { "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=600" };
 }
 
-const GROUPS = [
-  { key: "company", name: "公司与模型", blurb: "按厂商与模型系追踪：谁发了什么、又赢了哪一局" },
-  { key: "field", name: "技术方向", blurb: "按技术领域深挖：Agent、多模态、具身智能……" },
-  { key: "genre", name: "内容形态", blurb: "按内容类型浏览：论文、教程、观点、政策……" },
-] as const;
+const GROUPS = TOPIC_GROUPS;
 
 export default function TopicsPage() {
   const { topics } = useLoaderData<typeof loader>();

@@ -1,3 +1,5 @@
+import { normalizedDoiUrl } from "../lib/doi.ts";
+import { loadResearchDiscovery, RESEARCH_VERSION } from "./research.ts";
 // Stories (events) and the hot ranking through the public read layer. The website sees heat values;
 // v1 / MCP / Skill only see ranks and counts.
 import type { HeatPoint, HotResponse, StoryDetail, StoryReportView } from "@aihot/contracts/site";
@@ -76,7 +78,7 @@ function reportView(r: ReportRow): StoryReportView {
     summary: r.summary,
     source: { id: r.source_id, name: r.source_name, kind: r.source_kind as never, firstParty: r.first_party, iconUrl: proxiedImage(r.icon_url, "avatar") },
     publishedAt: r.at.toISOString(),
-    originalUrl: r.url,
+    originalUrl: normalizedDoiUrl(r.url),
     selected: r.selected,
     factId: r.fact_public_id,
   };
@@ -224,6 +226,10 @@ async function queryHotCovers(entries: Array<{ storyId: number; representativeIt
 }
 
 export async function loadHot(): Promise<HotResponse> {
+  if (HOT.mode === "research") return {
+    mode: "research", computedAt: new Date().toISOString(), ruleVersion: RESEARCH_VERSION,
+    windowHours: HOT.windowHours, halfLifeHours: HOT.halfLifeHours, entries: [], discovery: await loadResearchDiscovery(),
+  };
   const ranking = await latestHotRanking();
   if (!ranking) return { computedAt: null, ruleVersion: null, windowHours: HOT.windowHours, halfLifeHours: HOT.halfLifeHours, entries: [] };
   // The window and half-life the ranking was computed with (older rankings predate the half-life field).
@@ -278,6 +284,17 @@ export async function loadHot(): Promise<HotResponse> {
 // ---------------------------------------------------------------------------
 
 export async function v1HotTopics() {
+  if (HOT.mode === "research") {
+    const discovery = await loadResearchDiscovery();
+    const items = [...discovery.works, ...discovery.resources].map((e, i) => ({
+      rank: i + 1, id: e.item.id, title: e.item.title, source: e.item.source,
+      links: { aihot: itemUrl(e.item.id), original: e.originalUrl, story: null },
+      kind: e.kind, matchedTags: e.matchedTags, evidence: e.item.evidence, resources: e.resources,
+      latestAt: e.date, dateLabel: e.dateLabel,
+      sourceCount: 1, signalCount: 0, participantCount: 1, sourceNames: [e.item.source.name],
+    }));
+    return { schemaVersion: 1 as const, mode: "research" as const, ruleVersion: RESEARCH_VERSION, count: items.length, items };
+  }
   const ranking = await latestHotRanking();
   const items = (ranking?.entries ?? []).map((e) => ({
     rank: e.rank,
@@ -325,7 +342,7 @@ export async function v1Story(storyId: number) {
         summary: r.summary,
         source: { name: r.source_name, firstParty: r.first_party },
         publishedAt: r.at.toISOString(),
-        links: { aihot: itemUrl(r.id), original: r.url },
+        links: { aihot: itemUrl(r.id), original: normalizedDoiUrl(r.url) },
       })),
       storyline: neighbors.filter((n) => n.relation === "storyline"),
       related: neighbors.filter((n) => n.relation === "related"),

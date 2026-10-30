@@ -1,5 +1,6 @@
 // First-party site API (/api/site/*). Not a public API: it may evolve with the website,
 // but it is served from the same public read layer as v1, RSS and MCP.
+import type { EvidenceView } from "./evidence.ts";
 import type { CategoryKey, ChannelKey } from "./taxonomy.ts";
 
 export type SourceKind = "rss" | "web_list" | "json_list" | "x_search" | "mp_account" | "external";
@@ -43,6 +44,7 @@ export interface StoryRef {
 }
 
 export interface ItemSummary {
+  evidence?: EvidenceView;
   id: string;
   revision: number;
   title: string;
@@ -64,7 +66,7 @@ export interface ItemSummary {
 }
 
 /** The fields rendered by a site feed card; full original text lives in the item detail. */
-export interface FeedItemSummary extends Pick<ItemSummary, "id" | "title" | "summary" | "reason" | "publishedAt" | "timelineAt" | "category" | "tags" | "score" | "selected" | "channel"> {
+export interface FeedItemSummary extends Pick<ItemSummary, "id" | "title" | "summary" | "reason" | "publishedAt" | "timelineAt" | "category" | "tags" | "score" | "selected" | "channel" | "evidence"> {
   source: Pick<SourceRef, "name">;
   x: (Pick<XPostView, "authorName" | "handle" | "avatarUrl" | "avatarSrcSet" | "media"> & {
     quoted: Omit<NonNullable<XPostView["quoted"]>, "url"> | null;
@@ -92,6 +94,10 @@ export interface TimelineCard {
 }
 
 export interface HotStripEntry {
+  sourceName?: string;
+  originalUrl?: string;
+  discoveryKind?: "work" | "resource";
+  discoveryReason?: string;
   rank: number;
   title: string;
   heat: number;
@@ -231,7 +237,25 @@ export interface HotEntryView {
   cover: { url: string; srcSet?: string; width: number | null; height: number | null } | null;
 }
 
+export interface ResearchEntry {
+  item: FeedItemSummary;
+  originalUrl: string;
+  kind: "work" | "resource";
+  matchedTags: string[];
+  reason: string;
+  date: string;
+  dateLabel: string;
+  resources: Array<{ url: string; label: string; status: "discovered" }>;
+}
+
+export interface ResearchDiscovery {
+  works: ResearchEntry[];
+  resources: ResearchEntry[];
+}
+
 export interface HotResponse {
+  mode?: "discussion" | "research";
+  discovery?: ResearchDiscovery;
   computedAt: string | null;
   ruleVersion: string | null;
   windowHours: number;

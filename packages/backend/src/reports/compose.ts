@@ -1,3 +1,6 @@
+import { HOT } from "@aihot/industry/hot";
+import { materialLevel, type MaterialLevel } from "@aihot/contracts/evidence";
+import { normalizedDoiUrl } from "../lib/doi.ts";
 // Daily, weekly and monthly reports. Windows are Beijing calendar based and written into the report;
 // missed schedule points are caught up; regeneration creates a revision. The editors' prompts are in
 // the industry pack (industry/prompts/report-*.md), the sections follow its categories.
@@ -12,7 +15,7 @@ import { chatJson } from "../providers/llm.ts";
 import { completeReceipt } from "../providers/receipts.ts";
 import { shutdownSignal } from "../jobs/queue.ts";
 
-export const REPORT_VERSION = promptVersion("report-daily-lead", "report-period");
+export const REPORT_VERSION = `${promptVersion("report-daily-lead", "report-period")}:evidence-v1`;
 
 const SECTION_OF: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.section]));
 const SECTION_ORDER = [...new Set(CATEGORIES.map((c) => c.section))];
@@ -35,6 +38,7 @@ export interface ReportEntry {
 }
 
 export interface Candidate extends ReportEntry {
+  materialLevel?: MaterialLevel;
   category: string | null;
   factKey: string;
 }
@@ -52,12 +56,14 @@ export async function candidates(start: Date, end: Date): Promise<Candidate[]> {
     // gets a fresh READ COMMITTED snapshot; model calls and report writes happen after the lock ends.
     await tx`SELECT pg_advisory_xact_lock(hashtext('report_candidates'))`;
     return tx<{
+      evidence_body: string | null; evidence_excerpt: string | null; evidence_status: string; original_title: string | null;
       id: string; title: string; summary: string | null; url: string; category: string | null; score: number | null; first_party: boolean;
       source_id: string; source_name: string; source_kind: string; fact_public_id: string | null; story_public_id: string | null; at: Date; backfill: boolean;
     }[]>`
       SELECT p.article_id AS id, p.title, p.summary, p.url, p.category, p.score, p.first_party, s.id AS source_id, s.name AS source_name,
+             left(a.body_text, 1600) AS evidence_body, left(a.excerpt, 1600) AS evidence_excerpt, a.body_status AS evidence_status, a.title AS original_title,
              s.kind AS source_kind, f.public_id AS fact_public_id, st.public_id::text AS story_public_id, p.timeline_at AS at, p.backfill
-      FROM publications p JOIN sources s ON s.id = p.source_id
+      FROM publications p JOIN sources s ON s.id = p.source_id JOIN articles a ON a.id = p.article_id
       LEFT JOIN facts f ON f.id = p.fact_id LEFT JOIN stories st ON st.id = f.story_id
       -- Attribute each item by the later of arrival and release; either range can use its index.
       WHERE p.visibility = 'public' AND p.selected AND NOT p.backfill
@@ -71,12 +77,14 @@ export async function candidates(start: Date, end: Date): Promise<Candidate[]> {
   for (const r of rows) {
     const key = r.fact_public_id ?? `a:${r.id}`;
     const c: Candidate = {
+      materialLevel: materialLevel({ title: r.original_title, bodyText: r.evidence_body, excerpt: r.evidence_excerpt, bodyStatus: r.evidence_status, summary: r.summary }),
       itemId: r.id, factId: r.fact_public_id, storyPublicId: r.story_public_id, title: r.title, summary: r.summary ?? "",
-      sourceName: r.source_name, sourceUrl: r.url, sourceId: r.source_id, firstParty: r.first_party, role: roleOf(r.source_kind, r.first_party),
+      sourceName: r.source_name, sourceUrl: normalizedDoiUrl(r.url), sourceId: r.source_id, firstParty: r.first_party, role: roleOf(r.source_kind, r.first_party),
       score: r.score === null ? null : Number(r.score), publishedAt: r.at.toISOString(), category: r.category, factKey: key,
     };
     const prev = byFact.get(key);
-    if (!prev || Number(c.firstParty) - Number(prev.firstParty) > 0 || (c.firstParty === prev.firstParty && (c.score ?? 0) > (prev.score ?? 0))) byFact.set(key, c);
+    const supported = (x: Candidate) => HOT.mode === "research" && (x.materialLevel === "body" || x.materialLevel === "abstract") ? 1 : 0;
+    if (!prev || supported(c) > supported(prev) || (supported(c) === supported(prev) && (Number(c.firstParty) - Number(prev.firstParty) > 0 || (c.firstParty === prev.firstParty && (c.score ?? 0) > (prev.score ?? 0))))) byFact.set(key, c);
   }
   return [...byFact.values()].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 }
@@ -143,6 +151,10 @@ export async function composeDaily(date: string, reason = "scheduled"): Promise<
   const perSection = new Map<string, Candidate[]>();
   const flashes: Array<{ itemId: string; title: string; sourceName: string; sourceUrl: string; publishedAt: string }> = [];
   for (const c of fresh) {
+    if (HOT.mode === "research" && c.materialLevel !== "body" && c.materialLevel !== "abstract") {
+      if (flashes.length < 12) flashes.push({ itemId: c.itemId, title: `研究线索 · ${c.title}`, sourceName: c.sourceName, sourceUrl: c.sourceUrl, publishedAt: c.publishedAt });
+      continue;
+    }
     const label = SECTION_OF[c.category ?? ""] ?? DEFAULT_SECTION;
     const list = perSection.get(label) ?? [];
     if (list.length < 8) list.push(c);

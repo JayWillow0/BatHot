@@ -79,6 +79,16 @@ DATABASE_URL=postgres://…/bathot_test npm test
 
 ## 校准流程（运营期）
 
+### 研究发现与证据展示（2026-10-30）
+
+- acad 的 `/hot` 与首页推荐区展示「研究发现」：近 30 天相关新工作、数据与工具；多源重复收录不增加排名，单一来源也可入选。ind 保留讨论热度榜。
+- 两站差异由 `industry-*/` 配置声明。评分权重、研究方向和榜单模式不得硬编码站名判断。
+- acad 五轴评分由程序按权重总和归一化，版本与各轴记录在现有分析 JSON 中；历史分数保持原记录，不伪装成新规则结果。
+- 材料状态只说明本站取得的证据，不代表论文质量或人工核验。仅题录内容标为研究线索，不进入研究发现主推荐或新生成日报头条。
+- 研究发现按工作身份去重；只在 DOI、规范 URL 或已有工作关联足够明确时归并。原文、代码和数据入口必须来自材料，不猜链接；入口存在、可访问、可运行是不同状态。
+- 区分来源日期、未来卷期日期和本站收录日期；重复采集不构成新研究进展，产业事件阶段不得在改写时强化。
+- 新增实现文件放入现有 `editorial/`、`publication/`、`lib/`、web 对应功能目录；回归测试放 `tests/`，以功能命名。修复记录与历史数据重处理方案放 `docs/`，不保存密钥或全文。
+
 1. 每站人工标 100–200 条 `gold.jsonl`。**acad 站注意**：batPaperGet `papers.yaml` 的 20 篇中只有部分是 LiuYang 本人定的精选标准，其余由千问检索补充——只能做参考种子，gold 标注一律以 LiuYang 本人判断为准，逐条重标。
 2. `node --env-file=.env scripts/eval-selection.ts --gold .data/gold.jsonl` 看准确率/查准/查全。
 3. 调 `industry-*/prompts/selection-score.md` 或 `industry-*/selection.ts` 门槛，复测。
@@ -116,3 +126,4 @@ DATABASE_URL=postgres://…/bathot_test npm test
 | 2026-10-30 | `apps/web/app/root.tsx`（SiteShell 内容列底部新增备案行，渲染 SITE.icpName · SITE.icp 并链接工信部）、`industry-*/site.ts`（启用上游预留的 icp 字段并新增 icpName 字段：liuyang的笔记 / 皖ICP备2026038161号，两站同值——单域名单条目） | LiuYang 指示：ICP 备案下证（域名 jaywillowlab9.top，个人主体皖 ICP）后按规在网站底部悬挂备案名称与备案号；上游 icp 字段的侧边栏/more 页渲染原样复用，新增的页脚行补齐「首页底部」标准位置 |
 | 2026-10-30 | `apps/web/app/root.tsx`（SiteShell 页脚无条件渲染「摘要由 AI 辅助生成，以原文为准」标识行，ICP 部分维持条件渲染）、`AGENTS.md`（新增「内容合规（对外运营）」纪律：正文全文永不外发、48 小时下架等）、`docs/takedown-log.md`（新增空表）、`docs/deploy-aliyun.md`（§7 补记宿主 Caddy 安全响应头基线与改配流程） | 合规与安全基线（LiuYang 指示）：《人工智能生成合成内容标识办法》（2025-09-01 施行）要求 AI 生成内容显著标识；对外站点补 HSTS/nosniff/DENY/Referrer-Policy/去 Server 头——Caddy 改动在服务器 `/etc/caddy/Caddyfile`，手册记录以便复现 |
 | 2026-10-30 | `scripts/deploy/sync-and-deploy.sh`（变更判定从共享 checkout HEAD 改为每站独立基线 `STATE_DIR/<site>.commit`，合并后与之比对，部署成功即落盘；`--force` 语义变为纯强制重建）、`docs/deploy-aliyun.md` §1/§2 同步更新 | 实测 bug（LiuYang 指示修复）：单检出双站同更时，ind 先部署把 HEAD 推到新 commit，acad 随后被误判 no-change 跳过构建（页脚没更新，`--force` 才重建）。顺带消除手册 §2 的手动 pull 陷阱 |
+| 2026-10-30 | 研究发现与证据呈现：新增 `packages/contracts/src/evidence.ts`（材料等级）、`packages/backend/src/editorial/score.ts`（五轴归一化）、`lib/doi.ts`、`lib/research-ranking.ts`、`publication/research.ts`、`industry-*/discovery.ts`（方向标签+资源域名白名单）、web `Evidence.tsx`/`ResearchBoard.tsx` 与两套测试；`industry-acad` hot/selection 切 `mode: research` + `scoringMode: axes`（ind 维持 discussion/scalar）；v1/MCP/llms/feeds/og/nav 按 `HOT.mode` 分支输出；全部公开出口的原文链接统一过 `normalizedDoiUrl` | LiuYang 委托 GPT 辅助生成、agent 逐文件审查并本地复验后采用（typecheck×2、后端 159+9、web 16、构建全绿）。设计见 `docs/research-discovery-2026-10-30.md`；正文全文仅用于内部证据分级与资源链接提取，对外只出等级标签与白名单链接，合规红线未破 |
