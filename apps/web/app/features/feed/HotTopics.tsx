@@ -28,16 +28,39 @@ function TrendMark({ trend }: { trend: HotStripEntry["trend"] }) {
 export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
   if (entries.length === 0) return null;
   if (HOT.mode === "research") return (
-    <section aria-label="研究发现" className="card mb-6 px-4 py-4 lg:px-5">
-      <div className="mb-3 flex items-center justify-between"><h2 className="text-[15px] font-semibold">研究发现</h2><Link to="/hot" className="text-[13px] text-accent">新工作与资源 →</Link></div>
-      <ul className="divide-y divide-line-soft">{entries.map((e) => <li key={e.itemId} className="flex items-start gap-2.5 py-2.5">
-        <span className="mono w-[22px] shrink-0 pt-[3px] text-center text-[13px] font-semibold text-ink-4">{String(e.rank).padStart(2, "0")}</span>
-        <div className="min-w-0">
-          <Link to={hrefOf(e)} className="text-[14px] font-semibold hover:text-accent">{e.title}</Link>
-          <p className="mt-1 text-[12px] text-ink-3">{e.discoveryKind === "resource" ? "数据与工具" : "相关新工作"} · {e.discoveryReason}</p>
-          {e.originalUrl && <a className="mt-1 inline-block text-[12px] text-accent hover:underline" href={e.originalUrl} target="_blank" rel="noopener noreferrer">原文 · {e.sourceName} ↗</a>}
-        </div>
-      </li>)}</ul>
+    <section
+      aria-labelledby="research-topics"
+      className="card relative mb-6 overflow-hidden bg-[radial-gradient(120%_90%_at_100%_0%,var(--accent-soft),transparent_55%)] px-4 pb-2 pt-3.5 lg:px-5"
+    >
+      <div className="mb-1 flex items-center justify-between">
+        <h2 id="research-topics" className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+          {/* No live pulse: this list is computed per request, not a realtime signal. */}
+          <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
+          研究发现
+        </h2>
+        <Link to="/hot" className="group inline-flex items-center gap-1 text-[12.5px] text-ink-3 transition-colors hover:text-accent">
+          完整榜单 <IconArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </Link>
+      </div>
+      <ol>
+        {entries.slice(0, 5).map((e, i) => (
+          <li key={e.rank}>
+            <Link
+              to={hrefOf(e)}
+              className="group -mx-2 grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-tile px-2 py-2 transition-colors hover:bg-bg-sunk/70 sm:grid-cols-[20px_minmax(0,1fr)_minmax(0,150px)_44px] sm:gap-x-4 dark:hover:bg-bg-muted/40"
+            >
+              <span className={`num text-center leading-none ${RANK_COLOR[i] ?? "text-[14px] font-bold text-rank-rest"}`}>{e.rank}</span>
+              <span className="line-clamp-2 min-w-0 text-[14px] font-semibold leading-[1.5] text-ink transition-colors group-hover:text-accent lg:line-clamp-1">{e.title}</span>
+              <span className="hidden truncate text-right text-[12.5px] text-ink-4 sm:block" title={e.sourceName}>{e.sourceName}</span>
+              <span className="flex justify-end">
+                {e.discoveryKind === "resource"
+                  ? <span className="rounded-full bg-accent-soft px-1.5 text-[10.5px] font-semibold leading-4 text-accent">资源</span>
+                  : <span className="rounded-full bg-bg-sunk px-1.5 text-[10.5px] font-semibold leading-4 text-ink-3">工作</span>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
     </section>
   );
   return (
