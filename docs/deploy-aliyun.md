@@ -122,12 +122,20 @@ ssh -N -L 4100:127.0.0.1:3100 -L 4200:127.0.0.1:3200 bathot-aliyun
 - **huggingface 系**在大陆 DNS 污染：需要时给容器配 `EGRESS_PROXY_URL`（服务器无
   Clash，需自备代理）。
 
-## 7. 备案下来后正式对外（待办）
+## 7. 正式对外（2026-10-30 已完成）
 
-1. 安全组加放行 80/443；域名 A 记录指到 47.96.118.30。
-2. 宿主机装 Caddy，一份 `Caddyfile` 双域名反代到 127.0.0.1:3100/3200
-   （**不要**用两站 compose 各自的 `--profile https` caddy——两个 80/443 会抢端口），
-   TLS 由 Caddy 自动签发续期。
-3. 两站 `.env` 改 `SITE_URL=https://<正式域名>`、`TRUST_PROXY=true`，
-   核对 `MCP_ALLOWED_HOSTS`，可选开 `INDEXNOW_SUBMIT_ENABLED`。
-4. 之后隧道退役，浏览器直接走域名。
+结构：裸域 301 → www；`www` = ind、`acad` = acad；宿主 Caddy（systemd 服务）反代到
+127.0.0.1:3100/3200，Let's Encrypt 三张证书自动签发续期。上线实测踩出的两个要点：
+
+1. **ufw 也要放行**：init-server.sh 起步只放行 22。对外时安全组之外还要
+   `ufw allow 80,443/tcp`——只开安全组时 LE 验证会超时（`likely firewall problem`，
+   2026-10-30 实测）。
+2. **Ubuntu 源 Caddy 2.6 必须强制 LE 生产 CA**：其内置 ZeroSSL 旧注册通道已被对方
+   停用（`caddy_legacy_user_removed`），且反复失败后会退到 LE staging 签出不可信
+   证书——`/etc/caddy/Caddyfile` 头部的全局块
+   `acme_ca https://acme-v02.api.letsencrypt.org/directory` 就是干这个的，勿删。
+
+复现清单：安全组 + ufw 放行 80/443 → DNS 三条 A 记录（`@`/`www`/`acad` →
+47.96.118.30）→ Caddyfile 双域名反代（**不要**用两站 compose 各自的 `--profile https`
+caddy——两个 80/443 会抢端口）→ 两站 `.env` 改 `SITE_URL=https://…` +
+`TRUST_PROXY=true` → `up -d` → 双站 https smoke。隧道退役（可留作管理备用通道）。
