@@ -92,6 +92,18 @@ function SiteShell({ changelogVersion, children }: { changelogVersion: string | 
           up to the list width (--page-max-wide), centred beyond it. */}
       <main id="main" className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] lg:px-7 lg:pb-[72px] lg:pt-6">
         <div className="mx-auto w-full max-w-[640px] px-4 lg:max-w-[var(--page-max-wide)] lg:px-0">{children}</div>
+        {/* Mainland filing line at the bottom of every page: filing name, ICP number, linked to the MIIT registry. */}
+        {(SITE.icp || SITE.icpName) && (
+          <footer className="pb-6 pt-2 text-center text-[11px] text-ink-4">
+            {SITE.icpName && <span>{SITE.icpName}</span>}
+            {SITE.icpName && SITE.icp && <span aria-hidden> · </span>}
+            {SITE.icp && (
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="hover:text-ink-2">
+                {SITE.icp}
+              </a>
+            )}
+          </footer>
+        )}
       </main>
       <MobileTabBar changelogVersion={changelogVersion} />
       <BackToTop />
