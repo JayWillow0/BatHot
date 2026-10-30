@@ -11,11 +11,17 @@
 # If a step fails, fix the cause and re-run: migrations resume (each file is one transaction).
 #
 # Usage: bash scripts/deploy/sync-and-deploy.sh [ind|acad|both] [--force]
-# --force rebuilds even when HEAD already matches origin/main - use it after pulling
-# on the server by hand, which defeats the change detection below.
+# Change detection is per site: STATE_DIR/<site>.commit records what that site's containers
+# were last built from. A push that changes both sites rebuilds both, and a manual
+# `git pull` on the server no longer defeats detection. --force rebuilds anyway
+# (env changes, suspect build cache).
 set -u
 
 ROOT="${ROOT:-/opt/bathot}"
+# Per-site deploy records live OUTSIDE the checkout: one shared HEAD cannot serve two
+# compose projects (after the first site merges, the second would see HEAD advanced and
+# skip its build - bit us 2026-10-30: acad silently stayed on the old image).
+STATE_DIR="${STATE_DIR:-/var/lib/bathot-sync}"
 SITE="both"
 FORCE=0
 for a in "$@"; do
@@ -55,7 +61,7 @@ summary=()
 failed=()
 
 update_site() {
-  local s="$1" tag="sync:$1" env_file args port old_head new_head
+  local s="$1" tag="sync:$1" env_file args port old_head new_head state_file deployed new_full
   cd "$ROOT" || return 1
   env_file=".env"; [ "$s" = acad ] && env_file=".env.acad"
 
@@ -71,20 +77,24 @@ update_site() {
     return 1
   fi
   port=$(web_port "$s" "$env_file")
-  old_head=$(git rev-parse --short HEAD)
-  log "$tag current commit $old_head"
+  state_file="$STATE_DIR/$s.commit"
+  mkdir -p "$STATE_DIR"
+  deployed=$(cat "$state_file" 2>/dev/null || true)
+  old_head=$([ -n "$deployed" ] && git rev-parse --short "$deployed" 2>/dev/null || echo unknown)
+  log "$tag deployed $old_head, checkout at $(git rev-parse --short HEAD)"
 
   # --- Fetch + ff-only merge -----------------------------------------------------
   git fetch origin || return 1
   git merge --ff-only origin/main || return 1
-  new_head=$(git rev-parse --short HEAD)
-  if [ "$old_head" = "$new_head" ] && [ "$FORCE" -ne 1 ]; then
-    log "$tag already up to date ($new_head)"
+  new_full=$(git rev-parse HEAD)
+  new_head=$(git rev-parse --short "$new_full")
+  if [ "$deployed" = "$new_full" ] && [ "$FORCE" -ne 1 ]; then
+    log "$tag already deployed ($new_head)"
     summary+=("$s : $new_head (no change)")
     if wait_healthy "$port" 60; then log "$tag healthy on port $port"; else log "$tag HEALTH CHECK FAILED (no 200 on :$port)"; fi
     return 0
   fi
-  if [ "$old_head" = "$new_head" ]; then log "$tag HEAD unchanged ($new_head), --force given, rebuilding"; fi
+  if [ "$deployed" = "$new_full" ]; then log "$tag already deployed ($new_head), --force given, rebuilding"; fi
   log "$tag updating $old_head -> $new_head"
 
   # --- Build (old containers keep serving), then swap in ------------------------
@@ -93,6 +103,7 @@ update_site() {
   docker compose $args build --build-arg NPM_REGISTRY="$NPM_REGISTRY" --build-arg APT_MIRROR="$APT_MIRROR" || return 1
   # shellcheck disable=SC2086
   docker compose $args up -d || return 1
+  echo "$new_full" > "$state_file" # record what the containers now run; health verdict below
 
   if wait_healthy "$port" 150; then
     log "$tag healthy on port $port"

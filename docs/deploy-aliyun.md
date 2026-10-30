@@ -41,7 +41,8 @@ daemon.json（三个公共镜像加速 + 日志轮转）→ clone 到 /opt/batho
 Deploy keys，不勾写权限）→ `ssh-keyscan` 固定 host key → **本人创建**两站 `.env`
 （以 `.env.example` 为底，关键项：`SITE_URL`、`PORT`、`ADMIN_PASSWORD`、三组
 `openssl rand -hex 32`、`LLM_API_KEY`）→ 两站 `up -d` → 跑一遍
-`bash scripts/deploy/sync-and-deploy.sh` 验证（应报 no change + 健康检查通过）。
+`bash scripts/deploy/sync-and-deploy.sh` 验证（首跑无部署基线，会各构建一次并把基线
+落到 `/var/lib/bathot-sync/<site>.commit`，此后无更新时应报 no change + 健康检查通过）。
 
 ## 2. 日常更新（Mac 开发 → GitHub → 服务器生效）
 
@@ -57,9 +58,11 @@ ssh bathot-aliyun 'bash /opt/bathot/scripts/deploy/sync-and-deploy.sh'
 优雅停机保护在途付费调用）→ 健康检查（150 秒内首页必须 200）。无更新则只做健康
 检查。迁移与种子随 setup 容器幂等重跑；一站失败不影响另一站。
 
-**注意**：不要在服务器上手动 `git pull` 之后再跑 sync——HEAD 已等于 origin/main 时
-它会判定「无更新」而跳过构建（实际镜像还是旧的）。误操作过、或想强制重建时加
-`--force`：`bash scripts/deploy/sync-and-deploy.sh both --force`。
+**变更判定（2026-10-30 修复）**：每站各自记录「上次部署的 commit」于
+`/var/lib/bathot-sync/<site>.commit`（checkout 之外），合并后与之比对——双站同更时
+两站都会重建。修复前用共享 checkout HEAD 判定，第二站会被误判 no-change 跳过构建
+（实测踩坑：acad 页脚没更新）；服务器手动 `git pull` 也不再影响判定。想强制重建
+（改了 `.env`、怀疑构建缓存）加 `--force`：`bash scripts/deploy/sync-and-deploy.sh both --force`。
 
 构建加速参数内置于脚本：`NPM_REGISTRY=npmmirror`、`APT_MIRROR=mirrors.aliyun.com`
 （Dockerfile 两个 build arg；`APT_MIRROR` 为 2026-10-21 新增，镜像内 apt 走
