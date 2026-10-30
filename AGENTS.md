@@ -90,6 +90,14 @@ DATABASE_URL=postgres://…/bathot_test npm test
 - 每日模型调用量与付费采集消耗每周扫一眼后台。
 - DeepSeek 余额耗尽期间资料会标记 failed（不自动重试），充值后需后台 requeue；断网/关机自愈，无此问题。
 
+## 内容合规（对外运营）
+
+- 对外只发布 AI 改写摘要 + 标题 + 出处与原文链接；抓取的正文全文仅入库供分析，永不整段外发。
+- 来源名与原文链接在所有对外页面保持显著，不得遮挡、折叠或移除。
+- 权利人（信源媒体/公众号/出版方）任何渠道来函要求下架：48 小时内先下架该条并回复，再讨论对错；处理记录追加到 `docs/takedown-log.md`。
+- 页脚备案号（ICP/公安）与「摘要由 AI 辅助生成」标识是合规项，改版不得移除。
+- 不碰时政类新闻，两站定位保持电池产业/学术资讯聚合。
+
 ## 偏离上游记录
 
 | 日期 | 文件 | 原因 |
@@ -106,3 +114,4 @@ DATABASE_URL=postgres://…/bathot_test npm test
 | 2026-10-21 | `Dockerfile`（新增 `APT_MIRROR` 构建参数，默认空 = 完全原行为） | 阿里云服务器部署实测：镜像内 apt 走 deb.debian.org 仅 ~8KB/s（apt 步骤卡 20 分钟+），大陆构建传 `--build-arg APT_MIRROR=mirrors.aliyun.com` 换国内 Debian 源；与既有 `NPM_REGISTRY` 构建参数同设计，Mac/海外构建零影响 |
 | 2026-10-21 | 新增 `scripts/deploy/init-server.sh`、`scripts/deploy/sync-and-deploy.sh` 与 `docs/deploy-aliyun.md` | 阿里云 ECS（华东1 杭州，Docker Compose 双站）部署配套：init-server.sh 复刻当日实测路径（腾讯 docker-ce 源、公共镜像加速探测、swap/ufw/fail2ban/sshd 加固，幂等可重跑），sync-and-deploy.sh 为 compose 版日常更新（先 build 后 up、迁移幂等、双站独立、健康检查），手册记录 OSS 备份配置（DOMAIN 必须含 bucket 主机名）与备案后 Caddy 对外方案。仅新增文件 |
 | 2026-10-30 | `apps/web/app/root.tsx`（SiteShell 内容列底部新增备案行，渲染 SITE.icpName · SITE.icp 并链接工信部）、`industry-*/site.ts`（启用上游预留的 icp 字段并新增 icpName 字段：liuyang的笔记 / 皖ICP备2026038161号，两站同值——单域名单条目） | LiuYang 指示：ICP 备案下证（域名 jaywillowlab9.top，个人主体皖 ICP）后按规在网站底部悬挂备案名称与备案号；上游 icp 字段的侧边栏/more 页渲染原样复用，新增的页脚行补齐「首页底部」标准位置 |
+| 2026-10-30 | `apps/web/app/root.tsx`（SiteShell 页脚无条件渲染「摘要由 AI 辅助生成，以原文为准」标识行，ICP 部分维持条件渲染）、`AGENTS.md`（新增「内容合规（对外运营）」纪律：正文全文永不外发、48 小时下架等）、`docs/takedown-log.md`（新增空表）、`docs/deploy-aliyun.md`（§7 补记宿主 Caddy 安全响应头基线与改配流程） | 合规与安全基线（LiuYang 指示）：《人工智能生成合成内容标识办法》（2025-09-01 施行）要求 AI 生成内容显著标识；对外站点补 HSTS/nosniff/DENY/Referrer-Policy/去 Server 头——Caddy 改动在服务器 `/etc/caddy/Caddyfile`，手册记录以便复现 |

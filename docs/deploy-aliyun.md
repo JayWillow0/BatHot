@@ -139,3 +139,9 @@ ssh -N -L 4100:127.0.0.1:3100 -L 4200:127.0.0.1:3200 bathot-aliyun
 47.96.118.30）→ Caddyfile 双域名反代（**不要**用两站 compose 各自的 `--profile https`
 caddy——两个 80/443 会抢端口）→ 两站 `.env` 改 `SITE_URL=https://…` +
 `TRUST_PROXY=true` → `up -d` → 双站 https smoke。隧道退役（可留作管理备用通道）。
+
+安全响应头基线（2026-10-30 补）：Caddyfile 顶部定义 `(security_headers)` snippet
+（HSTS `max-age=31536000`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、
+`Referrer-Policy: strict-origin-when-cross-origin`、去 `Server` 头），两个站点块
+`import security_headers`。改 Caddyfile 的流程：先备份 → `caddy validate --config
+/etc/caddy/Caddyfile` → `systemctl reload caddy` → 站外 `curl -sI` 验证四头都在、首页 200。
