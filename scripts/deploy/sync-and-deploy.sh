@@ -10,11 +10,21 @@
 # changed containers; the worker's stop_grace_period (210 s) protects in-flight paid calls.
 # If a step fails, fix the cause and re-run: migrations resume (each file is one transaction).
 #
-# Usage: bash scripts/deploy/sync-and-deploy.sh [ind|acad|both]
+# Usage: bash scripts/deploy/sync-and-deploy.sh [ind|acad|both] [--force]
+# --force rebuilds even when HEAD already matches origin/main - use it after pulling
+# on the server by hand, which defeats the change detection below.
 set -u
 
 ROOT="${ROOT:-/opt/bathot}"
-SITE="${1:-both}"
+SITE="both"
+FORCE=0
+for a in "$@"; do
+  case "$a" in
+    ind|acad|both) SITE="$a" ;;
+    --force|-f) FORCE=1 ;;
+    *) echo "unknown argument: $a (expected ind|acad|both or --force)" >&2; exit 2 ;;
+  esac
+done
 NPM_REGISTRY="${NPM_REGISTRY:-https://registry.npmmirror.com}"
 APT_MIRROR="${APT_MIRROR:-mirrors.aliyun.com}"
 
@@ -68,12 +78,13 @@ update_site() {
   git fetch origin || return 1
   git merge --ff-only origin/main || return 1
   new_head=$(git rev-parse --short HEAD)
-  if [ "$old_head" = "$new_head" ]; then
+  if [ "$old_head" = "$new_head" ] && [ "$FORCE" -ne 1 ]; then
     log "$tag already up to date ($new_head)"
     summary+=("$s : $new_head (no change)")
     if wait_healthy "$port" 60; then log "$tag healthy on port $port"; else log "$tag HEALTH CHECK FAILED (no 200 on :$port)"; fi
     return 0
   fi
+  if [ "$old_head" = "$new_head" ]; then log "$tag HEAD unchanged ($new_head), --force given, rebuilding"; fi
   log "$tag updating $old_head -> $new_head"
 
   # --- Build (old containers keep serving), then swap in ------------------------

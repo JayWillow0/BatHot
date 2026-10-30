@@ -57,6 +57,10 @@ ssh bathot-aliyun 'bash /opt/bathot/scripts/deploy/sync-and-deploy.sh'
 优雅停机保护在途付费调用）→ 健康检查（150 秒内首页必须 200）。无更新则只做健康
 检查。迁移与种子随 setup 容器幂等重跑；一站失败不影响另一站。
 
+**注意**：不要在服务器上手动 `git pull` 之后再跑 sync——HEAD 已等于 origin/main 时
+它会判定「无更新」而跳过构建（实际镜像还是旧的）。误操作过、或想强制重建时加
+`--force`：`bash scripts/deploy/sync-and-deploy.sh both --force`。
+
 构建加速参数内置于脚本：`NPM_REGISTRY=npmmirror`、`APT_MIRROR=mirrors.aliyun.com`
 （Dockerfile 两个 build arg；`APT_MIRROR` 为 2026-10-21 新增，镜像内 apt 走
 deb.debian.org 在大陆只有 ~KB/s）。
