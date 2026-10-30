@@ -32,7 +32,7 @@ export const SITE = {
   /** 中国大陆网站的 ICP 备案号（选填），填了就显示在页脚并链接到工信部备案系统。 */
   icp: "皖ICP备2026038161号" as string | null,
   /** 备案信息里的网站名称（与 ICP 备案一致），页脚备案行显示在备案号前。 */
-  icpName: "刘阳的笔记" as string | null,
+  icpName: "liuyang的笔记" as string | null,
   /** 结构化数据里的网站运营者（搜索引擎用）。 */
   organization: {
     name: "BatHot Acad",
