@@ -30,10 +30,13 @@ export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
   if (HOT.mode === "research") return (
     <section aria-label="研究发现" className="card mb-6 px-4 py-4 lg:px-5">
       <div className="mb-3 flex items-center justify-between"><h2 className="text-[15px] font-semibold">研究发现</h2><Link to="/hot" className="text-[13px] text-accent">新工作与资源 →</Link></div>
-      <ul className="divide-y divide-line-soft">{entries.map((e) => <li key={e.itemId} className="py-2.5">
-        <Link to={hrefOf(e)} className="text-[14px] font-semibold hover:text-accent">{e.title}</Link>
-        <p className="mt-1 text-[12px] text-ink-3">{e.discoveryKind === "resource" ? "数据与工具" : "相关新工作"} · {e.discoveryReason}</p>
-        {e.originalUrl && <a className="mt-1 inline-block text-[12px] text-accent hover:underline" href={e.originalUrl} target="_blank" rel="noopener noreferrer">原文 · {e.sourceName} ↗</a>}
+      <ul className="divide-y divide-line-soft">{entries.map((e) => <li key={e.itemId} className="flex items-start gap-2.5 py-2.5">
+        <span className="mono w-[22px] shrink-0 pt-[3px] text-center text-[13px] font-semibold text-ink-4">{String(e.rank).padStart(2, "0")}</span>
+        <div className="min-w-0">
+          <Link to={hrefOf(e)} className="text-[14px] font-semibold hover:text-accent">{e.title}</Link>
+          <p className="mt-1 text-[12px] text-ink-3">{e.discoveryKind === "resource" ? "数据与工具" : "相关新工作"} · {e.discoveryReason}</p>
+          {e.originalUrl && <a className="mt-1 inline-block text-[12px] text-accent hover:underline" href={e.originalUrl} target="_blank" rel="noopener noreferrer">原文 · {e.sourceName} ↗</a>}
+        </div>
       </li>)}</ul>
     </section>
   );
