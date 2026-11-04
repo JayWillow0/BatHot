@@ -92,7 +92,8 @@ function SiteShell({ changelogVersion, children }: { changelogVersion: string | 
           up to the list width (--page-max-wide), centred beyond it. */}
       <main id="main" className="min-w-0 flex-1 pb-[calc(72px+env(safe-area-inset-bottom))] lg:px-7 lg:pb-[72px] lg:pt-6">
         <div className="mx-auto w-full max-w-[640px] px-4 lg:max-w-[var(--page-max-wide)] lg:px-0">{children}</div>
-        {/* Compliance line at the bottom of every page: AI-content disclosure, then the filing name and ICP number linked to the MIIT registry. */}
+        {/* Compliance line at the bottom of every page: AI-content disclosure, then the filing name, the ICP
+            number (linked to the MIIT registry) and the PSB record (linked to the MPS platform). */}
         <footer className="pb-6 pt-2 text-center text-[11px] text-ink-4">
           <span>摘要由 AI 辅助生成，以原文为准</span>
           {(SITE.icp || SITE.icpName) && (
@@ -105,6 +106,14 @@ function SiteShell({ changelogVersion, children }: { changelogVersion: string | 
                   {SITE.icp}
                 </a>
               )}
+            </>
+          )}
+          {SITE.psbBeian && (
+            <>
+              <span aria-hidden> · </span>
+              <a href="https://beian.mps.gov.cn/" target="_blank" rel="noopener noreferrer" className="hover:text-ink-2">
+                {SITE.psbBeian}
+              </a>
             </>
           )}
         </footer>

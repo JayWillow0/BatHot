@@ -33,6 +33,8 @@ export const SITE = {
   icp: "皖ICP备2026038161号" as string | null,
   /** 备案信息里的网站名称（与 ICP 备案一致），页脚备案行显示在备案号前。 */
   icpName: "liuyang的笔记" as string | null,
+  /** 公安备案号（全国互联网安全管理服务平台，选填），填了就显示在页脚并链接公安备案平台。 */
+  psbBeian: "皖公网安备34182202342353号" as string | null,
   /** 结构化数据里的网站运营者（搜索引擎用）。 */
   organization: {
     name: "BatHot Acad",
