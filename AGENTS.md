@@ -105,7 +105,7 @@ DATABASE_URL=postgres://…/bathot_test npm test
 - 对外只发布 AI 改写摘要 + 标题 + 出处与原文链接；抓取的正文全文仅入库供分析，永不整段外发。
 - 来源名与原文链接在所有对外页面保持显著，不得遮挡、折叠或移除。
 - 权利人（信源媒体/公众号/出版方）任何渠道来函要求下架：48 小时内先下架该条并回复，再讨论对错；处理记录追加到 `docs/takedown-log.md`。
-- 左下角侧栏的备案号（ICP/公安，公安带徽标+查询深链、列于 ICP 之前）与页脚「摘要由 AI 辅助生成」标识是合规项，改版不得移除；文章页脚不重复挂备案号（LiuYang 2026-11-04 指示）。
+- 备案号展示：桌面端在左下角侧栏（公安带徽标+查询深链、列于 ICP 之前），移动端（侧栏 `hidden lg:flex` 不渲染）在每页页脚以 `lg:hidden` 块补挂——**任何视口都必须能看到 ICP+公安备案号**；页脚的「摘要由 AI 辅助生成」标识常驻。改版不得移除。
 - 不碰时政类新闻，两站定位保持电池产业/学术资讯聚合。
 
 ## 偏离上游记录
@@ -132,3 +132,4 @@ DATABASE_URL=postgres://…/bathot_test npm test
 | 2026-11-04 | `root.tsx`（页脚仅保留 AI 标识，移除备案名/ICP/公安三段——备案号只保留在左下角侧栏）、`Sidebar.tsx`（公安备案行加 `whitespace-nowrap` 修复两行折行，并移到 ICP 之前）、AGENTS.md 内容合规条款同步（备案号位置=左下角侧栏） | LiuYang 指示：每篇文章下的备案行冗余；公安备案折行需修复且排序在 ICP 前 |
 | 2026-11-04 | `Sidebar.tsx`（公安备案行改用上游实测样式：`text-[9.5px]`+无水平内边距+inline-flex，修复 180px 侧栏超宽；ICP 行同步去 px-2 保持两行左对齐）、`more.tsx`（移除链接列表中的 ICP 项） | LiuYang 指示：公安备案行超出侧栏需修（样式抄上游 aihot.news 同款 180px 侧栏的已验证 class）；more 页 ICP 一并删除，备案号只留左下角 |
 | 2026-11-04 | `Sidebar.tsx`（ThemeSwitch 下新增 GitHub 胶囊：octocat 图标+「GitHub 主页」链 https://jaywillow0.github.io/，标记照抄上游）、`industry-*/site.ts`（ABOUT.maker 启用：搁浅Jay + 三行精炼介绍 + avatarUrl=GitHub 头像，类型新增 avatarUrl 字段）、`about.tsx`（maker 头像优先取 avatarUrl） | LiuYang 指示：侧栏加 GitHub 胶囊（上游同款）、关于页加自我介绍（头像用 GitHub 头像）。**智谱/ChatGPT logo 作协作者=商标性使用+暗示背书，有侵权风险，按其规则放弃；改为纯文字点名工具**（指示性使用安全） |
+| 2026-11-04 | `root.tsx`（页脚新增 `lg:hidden` 备案块：移动端补挂公安徽标+号与 ICP）、AGENTS.md 合规条款改「桌面侧栏/移动页脚双轨」 | 实测缺口：侧栏 `hidden lg:flex` 仅桌面渲染，微信等移动端视图无侧栏且页脚已清空 → 移动端全站无备案号；核查不分端，故页脚在 <lg 视口补挂（桌面仍仅左下角，维持 LiuYang 的收敛指示） |
