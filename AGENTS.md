@@ -105,7 +105,7 @@ DATABASE_URL=postgres://…/bathot_test npm test
 - 对外只发布 AI 改写摘要 + 标题 + 出处与原文链接；抓取的正文全文仅入库供分析，永不整段外发。
 - 来源名与原文链接在所有对外页面保持显著，不得遮挡、折叠或移除。
 - 权利人（信源媒体/公众号/出版方）任何渠道来函要求下架：48 小时内先下架该条并回复，再讨论对错；处理记录追加到 `docs/takedown-log.md`。
-- 页脚备案号（ICP/公安）与「摘要由 AI 辅助生成」标识是合规项，改版不得移除。
+- 左下角侧栏的备案号（ICP/公安，公安带徽标+查询深链、列于 ICP 之前）与页脚「摘要由 AI 辅助生成」标识是合规项，改版不得移除；文章页脚不重复挂备案号（LiuYang 2026-11-04 指示）。
 - 不碰时政类新闻，两站定位保持电池产业/学术资讯聚合。
 
 ## 偏离上游记录
@@ -129,3 +129,4 @@ DATABASE_URL=postgres://…/bathot_test npm test
 | 2026-10-30 | 研究发现与证据呈现：新增 `packages/contracts/src/evidence.ts`（材料等级）、`packages/backend/src/editorial/score.ts`（五轴归一化）、`lib/doi.ts`、`lib/research-ranking.ts`、`publication/research.ts`、`industry-*/discovery.ts`（方向标签+资源域名白名单）、web `Evidence.tsx`/`ResearchBoard.tsx` 与两套测试；`industry-acad` hot/selection 切 `mode: research` + `scoringMode: axes`（ind 维持 discussion/scalar）；v1/MCP/llms/feeds/og/nav 按 `HOT.mode` 分支输出；全部公开出口的原文链接统一过 `normalizedDoiUrl` | LiuYang 委托 GPT 辅助生成、agent 逐文件审查并本地复验后采用（typecheck×2、后端 159+9、web 16、构建全绿）。设计见 `docs/research-discovery-2026-10-30.md`；正文全文仅用于内部证据分级与资源链接提取，对外只出等级标签与白名单链接，合规红线未破 |
 | 2026-11-04 | `industry-*/site.ts`（新增 `psbBeian` 字段：皖公网安备34182202342353号，两站同值）、`apps/web/app/root.tsx`（页脚在 ICP 之后条件渲染公安备案号，链接 beian.mps.gov.cn） | 公安备案下证后按规悬挂，对应「内容合规」纪律中「页脚备案号（ICP/公安）」条款 |
 | 2026-11-04 | 新增 `apps/web/app/lib/psb-badge.ts`（公安徽标内联 data URI + code 深链构造）、`Sidebar.tsx`（左下角 ICP 下新增公安备案行：徽标+号）、`root.tsx`（页脚公安备案补徽标并换官方深链 `#/query/webSearch?code=`） | 公安备案展示规范要求图标+备案号并链接查询页（参照上游 aihot.news 的内联做法与公安平台官方挂载脚本格式，徽标即上游同款 36×40 按 10×11 显示） |
+| 2026-11-04 | `root.tsx`（页脚仅保留 AI 标识，移除备案名/ICP/公安三段——备案号只保留在左下角侧栏）、`Sidebar.tsx`（公安备案行加 `whitespace-nowrap` 修复两行折行，并移到 ICP 之前）、AGENTS.md 内容合规条款同步（备案号位置=左下角侧栏） | LiuYang 指示：每篇文章下的备案行冗余；公安备案折行需修复且排序在 ICP 前 |
