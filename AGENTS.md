@@ -130,3 +130,4 @@ DATABASE_URL=postgres://…/bathot_test npm test
 | 2026-11-04 | `industry-*/site.ts`（新增 `psbBeian` 字段：皖公网安备34182202342353号，两站同值）、`apps/web/app/root.tsx`（页脚在 ICP 之后条件渲染公安备案号，链接 beian.mps.gov.cn） | 公安备案下证后按规悬挂，对应「内容合规」纪律中「页脚备案号（ICP/公安）」条款 |
 | 2026-11-04 | 新增 `apps/web/app/lib/psb-badge.ts`（公安徽标内联 data URI + code 深链构造）、`Sidebar.tsx`（左下角 ICP 下新增公安备案行：徽标+号）、`root.tsx`（页脚公安备案补徽标并换官方深链 `#/query/webSearch?code=`） | 公安备案展示规范要求图标+备案号并链接查询页（参照上游 aihot.news 的内联做法与公安平台官方挂载脚本格式，徽标即上游同款 36×40 按 10×11 显示） |
 | 2026-11-04 | `root.tsx`（页脚仅保留 AI 标识，移除备案名/ICP/公安三段——备案号只保留在左下角侧栏）、`Sidebar.tsx`（公安备案行加 `whitespace-nowrap` 修复两行折行，并移到 ICP 之前）、AGENTS.md 内容合规条款同步（备案号位置=左下角侧栏） | LiuYang 指示：每篇文章下的备案行冗余；公安备案折行需修复且排序在 ICP 前 |
+| 2026-11-04 | `Sidebar.tsx`（公安备案行改用上游实测样式：`text-[9.5px]`+无水平内边距+inline-flex，修复 180px 侧栏超宽；ICP 行同步去 px-2 保持两行左对齐）、`more.tsx`（移除链接列表中的 ICP 项） | LiuYang 指示：公安备案行超出侧栏需修（样式抄上游 aihot.news 同款 180px 侧栏的已验证 class）；more 页 ICP 一并删除，备案号只留左下角 |

@@ -61,13 +61,13 @@ export function Sidebar({ changelogVersion }: { changelogVersion: string | null 
       <div className="mt-2 space-y-2.5 px-1 pt-1">
         <ThemeSwitch className="mx-1" />
         {SITE.psbBeian && (
-          <a href={psbBeianUrl(SITE.psbBeian)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 whitespace-nowrap px-2 text-[10px] text-ink-4 hover:text-ink-3">
+          <a href={psbBeianUrl(SITE.psbBeian)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-[9.5px] leading-[1.3] text-ink-4 hover:text-ink-3">
             <img src={PSB_BADGE_IMG} alt="" width="10" height="11" className="shrink-0" />
             {SITE.psbBeian}
           </a>
         )}
         {SITE.icp && (
-          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="block px-2 text-[10px] text-ink-4 hover:text-ink-3">
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="block text-[10px] text-ink-4 hover:text-ink-3">
             {SITE.icp}
           </a>
         )}
