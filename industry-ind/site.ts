@@ -66,9 +66,19 @@ export const ABOUT = {
    * avatarSourceId：一个 X 账号信源的 id，头像取它的（选填）。
    * 二维码在后台“设置”里上传，或者放进 industry/brand/contact/；没有二维码就不显示那张卡片。
    */
-  maker: null as null | {
+  maker: {
+    name: "搁浅Jay",
+    greeting: [
+      "储能电池行业的电化学与算法工程师。",
+      "这个站由 AI agent 工具和 AIHOT 开源框架搭建：自动收录行业资讯，AI 摘要与精选，仅作个人学习使用。",
+      "搭建与日常维护得到 ChatGPT、智谱等 AI 工具的协助。",
+    ],
+    avatarUrl: "https://avatars.githubusercontent.com/jaywillow0?s=144",
+  } as null | {
     name: string;
     greeting: string[];
+    /** 直接给头像 URL（如 GitHub 头像），优先于 avatarSourceId 的 X 头像。 */
+    avatarUrl?: string;
     avatarSourceId?: string | null;
     wechat?: { title: string; note: string };
     feishu?: { title: string; note: string };

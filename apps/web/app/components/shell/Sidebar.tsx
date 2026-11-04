@@ -60,6 +60,10 @@ export function Sidebar({ changelogVersion }: { changelogVersion: string | null 
       </nav>
       <div className="mt-2 space-y-2.5 px-1 pt-1">
         <ThemeSwitch className="mx-1" />
+        <a href="https://jaywillow0.github.io/" target="_blank" rel="noopener noreferrer" className="mx-1 flex h-[34px] items-center justify-center gap-1.5 rounded-full border border-line text-[12.5px] text-ink-3 transition-colors hover:bg-bg-sunk hover:text-ink touch:h-11">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 00-3.1 19.1c.5.1.7-.2.7-.5v-1.7c-2.7.6-3.3-1.3-3.3-1.3-.4-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.5-1.1-4.5-4.9 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.3 9.3 0 014.9 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.8-2.3 4.6-4.5 4.9.4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A9.8 9.8 0 0012 2.2z"></path></svg>
+          GitHub 主页
+        </a>
         {SITE.psbBeian && (
           <a href={psbBeianUrl(SITE.psbBeian)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-[9.5px] leading-[1.3] text-ink-4 hover:text-ink-3">
             <img src={PSB_BADGE_IMG} alt="" width="10" height="11" className="shrink-0" />
