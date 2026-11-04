@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Wordmark } from "../Logo";
 import { useChangelogSeen } from "../../lib/local-state";
+import { PSB_BADGE_IMG, psbBeianUrl } from "../../lib/psb-badge";
 import { SIDEBAR, tabIsActive, type NavItem } from "./nav";
 import { ThemeSwitch } from "./ThemeSwitch";
 
@@ -62,6 +63,12 @@ export function Sidebar({ changelogVersion }: { changelogVersion: string | null 
         {SITE.icp && (
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" className="block px-2 text-[10px] text-ink-4 hover:text-ink-3">
             {SITE.icp}
+          </a>
+        )}
+        {SITE.psbBeian && (
+          <a href={psbBeianUrl(SITE.psbBeian)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-2 text-[10px] text-ink-4 hover:text-ink-3">
+            <img src={PSB_BADGE_IMG} alt="" width="10" height="11" className="shrink-0" />
+            {SITE.psbBeian}
           </a>
         )}
       </div>

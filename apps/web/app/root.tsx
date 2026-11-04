@@ -1,5 +1,6 @@
 import { titled } from "./lib/seo";
 import { SITE } from "@aihot/industry/site";
+import { PSB_BADGE_IMG, psbBeianUrl } from "./lib/psb-badge";
 import {
   isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData, useLocation, useNavigation, useRouteError, useRouteLoaderData,
   type ShouldRevalidateFunction,
@@ -111,7 +112,8 @@ function SiteShell({ changelogVersion, children }: { changelogVersion: string | 
           {SITE.psbBeian && (
             <>
               <span aria-hidden> · </span>
-              <a href="https://beian.mps.gov.cn/" target="_blank" rel="noopener noreferrer" className="hover:text-ink-2">
+              <a href={psbBeianUrl(SITE.psbBeian)} target="_blank" rel="noopener noreferrer" className="hover:text-ink-2">
+                <img src={PSB_BADGE_IMG} alt="" width="10" height="11" className="mr-0.5 inline-block align-[-1px]" />
                 {SITE.psbBeian}
               </a>
             </>
