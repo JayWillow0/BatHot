@@ -148,3 +148,27 @@ caddy——两个 80/443 会抢端口）→ 两站 `.env` 改 `SITE_URL=https://
 `Referrer-Policy: strict-origin-when-cross-origin`、去 `Server` 头），两个站点块
 `import security_headers`。改 Caddyfile 的流程：先备份 → `caddy validate --config
 /etc/caddy/Caddyfile` → `systemctl reload caddy` → 站外 `curl -sI` 验证四头都在、首页 200。
+
+## 8. 事件记录：2026-12-08 双站不可访问（内存耗尽假死）
+
+现象：两站 HTTPS 超时、SSH banner 超时、阿里云控制台 VNC 连接失败。外部节点探测
+TCP 握手通（内核存活）但 TLS/HTTP 全部无响应（用户态假死），确认是整机层面而非
+Caddy/容器单点故障。
+
+根因（sar + journal 证据）：3.4G 内存跑双站 8 容器 + 宿主 Caddy，常态余量仅
+~300MB（commit 达物理内存 160%）。"memory pressure" 日志 11-14 起零星出现、
+12-07 22:28 起密集，12-08 09:50 可用内存跌穿后整机进入死亡螺旋，未走到 OOM
+killer 即僵死。**与访问量无关**（两人同时访问不会造成任何压力）。
+
+处置：控制台强制重启（09:58 恢复，容器 restart 策略全部自愈）+ 两项防复发：
+
+1. **earlyoom**（服务器 apt 安装、systemctl enable --now）：内存/swap 低于 10%
+   时先杀 RSS 最大的进程（容器进程被杀后由 restart 策略拉起），保住 SSH 与整机，
+   避免再次假死。
+2. **容器内存上限**：两份 compose 的 db/api/worker/web 加 `mem_limit` +
+   `memswap_limit`（db 448m/896m、api 448m/672m、worker 320m/480m、web
+   96m/192m；PG 给 2x swap 缓冲防误杀）。存量容器已用 `docker update` 即时生效
+   （零闪断）；compose 里的限制在下次 `sync-and-deploy.sh` 重建容器后自然接管。
+
+后续选项（未做）：实例升配 4C8G 根治；OSS 备份启用（见 §3，本次强制重启前若
+有写入有小概率丢最近数据）。

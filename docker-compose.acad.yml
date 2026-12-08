@@ -31,6 +31,10 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    # Memory caps (host: 3.4G ECS running both sites + host Caddy; see docs/deploy-aliyun.md
+    # 2026-12-08 outage). memswap = 2x gives PG a swap cushion instead of an instant OOM kill.
+    mem_limit: 448m
+    memswap_limit: 896m
     environment:
       POSTGRES_USER: bathot
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.acad}
@@ -52,6 +56,8 @@ services:
   api:
     <<: *app
     command: ["node", "apps/api/src/main.ts"]
+    mem_limit: 448m
+    memswap_limit: 672m
     environment:
       <<: *app-env
       API_HOST: 0.0.0.0
@@ -63,6 +69,8 @@ services:
   worker:
     <<: *app
     command: ["node", "apps/worker/src/main.ts"]
+    mem_limit: 320m
+    memswap_limit: 480m
     # On stop the worker lets a paid call in flight finish (STOP_TIMEOUT_MS, 195 s); Docker's default
     # 10 s would kill it mid-call and leave "outcome unknown" receipts that are paid for again.
     stop_grace_period: 210s
@@ -73,6 +81,8 @@ services:
   web:
     <<: *build
     command: ["node", "apps/web/server.ts"]
+    mem_limit: 96m
+    memswap_limit: 192m
     # The only service published to the host, and loopback only: the site is for this machine, not the
     # LAN. It is also kept free of secrets — it proxies the API and serves SSR, so it needs no key,
     # no database and no data volume. SITE_URL keeps SSR canonical addresses right (it falls back to
