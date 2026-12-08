@@ -172,3 +172,20 @@ killer 即僵死。**与访问量无关**（两人同时访问不会造成任何
 
 后续选项（未做）：实例升配 4C8G 根治；OSS 备份启用（见 §3，本次强制重启前若
 有写入有小概率丢最近数据）。
+
+## 9. Mac 拉取备份（2026-12-08 启用，与 §3 OSS 路线并存）
+
+LiuYang 选择零云成本路线：Mac 每周主动从服务器拉 pg_dump，替代（暂缓）OSS 上传。
+两条路线不互斥——OSS 代码路径（backup.ts + DB_BACKUP_STORE_*）原样保留，未来在控制台
+建桶、`.env` 填键、`up -d` 即启用，无需改代码。
+
+- 脚本：`scripts/deploy/backup-to-mac.sh`（周日晚 21:00 由 launchd 触发；
+  合盖错过 launchd 唤醒后补跑；mkdir 原子锁防并发，>6h 陈旧锁自动回收）
+- 产物：`.data/backups/{ind,acad}-<时间戳>.sql.gz`（gzip 明文 SQL），每站保留最近
+  8 份（约 2 个月），日志同目录 `backup-to-mac.log`
+- 校验：每次拉取后 `gzip -t` + pg_dump 头标记检查，坏档即删并记 FAILED
+- 恢复（ind 为例，acad 换容器名）：
+  `gunzip -c .data/backups/ind-<stamp>.sql.gz | ssh bathot-aliyun 'docker exec -i bathot-ind-db-1 sh -c "dropdb -U bathot --if-exists bathot && createdb -U bathot bathot && psql -U bathot -d bathot -v ON_ERROR_STOP=1"'`
+- 负载：每周约 81MB 公网出流量（ECS 按量出向 ~¥0.5/月）；`.data/` 已在 .gitignore
+- 局限（知情选择）：Mac 是唯一第二副本，换机/清目录即丢；服务器侧不留中间文件
+  （流式拉取）。改保留份数：脚本头部 `KEEP=`。
