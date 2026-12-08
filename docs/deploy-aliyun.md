@@ -179,7 +179,7 @@ LiuYang 选择零云成本路线：Mac 每周主动从服务器拉 pg_dump，替
 两条路线不互斥——OSS 代码路径（backup.ts + DB_BACKUP_STORE_*）原样保留，未来在控制台
 建桶、`.env` 填键、`up -d` 即启用，无需改代码。
 
-- 脚本：`scripts/deploy/backup-to-mac.sh`（周日晚 21:00 由 launchd 触发；
+- 脚本：`scripts/deploy/backup-to-mac.sh`（**周一上午 8:30** 由 launchd 触发（2026-12-08 LiuYang 定）；
   合盖错过 launchd 唤醒后补跑；mkdir 原子锁防并发，>6h 陈旧锁自动回收）
 - 产物：`.data/backups/{ind,acad}-<时间戳>.sql.gz`（gzip 明文 SQL），每站保留最近
   8 份（约 2 个月），日志同目录 `backup-to-mac.log`

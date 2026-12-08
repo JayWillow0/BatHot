@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Weekly off-site pull backup: stream pg_dump from the aliyun ECS containers to this Mac.
-# Installed under ~/Library/LaunchAgents (com.bathot.backup-to-mac.plist), Sundays 21:00;
+# Installed under ~/Library/LaunchAgents (com.bathot.backup-to-mac.plist), Mondays 08:30 local;
 # launchd runs a missed job on next wake, so a closed lid does not skip a week.
 #
 # Server-side counterpart of docs/deploy-aliyun.md §3 (OSS push backup, code path kept but
