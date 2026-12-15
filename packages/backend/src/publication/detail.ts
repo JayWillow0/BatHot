@@ -1,3 +1,4 @@
+import { explainVotes } from "./score-explanation.ts";
 import { normalizedDoiUrl } from "../lib/doi.ts";
 // Item detail and Markdown export, both behind the same visibility and licence rules.
 import type { ItemDetail, SiteItemDetail, OutlineEntry, StoryRef } from "@aihot/contracts/site";
@@ -11,6 +12,8 @@ import { hasItemPage } from "./rules.ts";
 import { SITE } from "@aihot/industry/site";
 
 interface DetailRow extends ItemRow {
+  score_axes: unknown;
+  vote_scores: unknown;
   body_html: string | null;
   body_text: string | null;
   body_status: string;
@@ -38,8 +41,12 @@ function withOutline(html: string): { html: string; outline: OutlineEntry[] } {
 
 async function loadRow(id: string): Promise<DetailRow | null> {
   const [row] = await sql<DetailRow[]>`
-    SELECT ${ITEM_COLUMNS}, a.body_html, a.body_text, a.body_status, tr.body_html AS tr_html, tr.complete AS tr_complete
+    SELECT ${ITEM_COLUMNS}, a.body_html, a.body_text, a.body_status, tr.body_html AS tr_html, tr.complete AS tr_complete,
+      CASE WHEN an.score = p.score AND an.origin = 'model' AND an.input_revision = a.revision
+        AND NOT EXISTS (SELECT 1 FROM editorial_overrides o WHERE o.article_id = p.article_id AND o.fields ? 'score')
+        THEN an.output->'scoreAxes' END AS score_axes, an.output->'scores' AS vote_scores
     ${ITEM_FROM}
+    LEFT JOIN analyses an ON an.id = p.analysis_id AND an.article_id = p.article_id
     WHERE p.article_id = ${id}`;
   return row ?? null;
 }
@@ -129,6 +136,7 @@ export async function loadItemDetail(id: string, now = new Date()): Promise<Deta
   const detail: ItemDetail = {
     ...summary,
     readingMode: "full",
+    scoreVotes: explainVotes(summary, row.score_axes, row.vote_scores),
     author: row.author,
     language: row.language,
     body,

@@ -9,6 +9,7 @@ import { breadcrumbLd, pageMeta, siteUrl, titled } from "../lib/seo";
 import { fullDateTime, relativeTime } from "../lib/format";
 import { markRead } from "../lib/local-state";
 import { SelectedBadge } from "../components/ui/Badge";
+import { ScoreBreakdown } from "../features/item/ScoreBreakdown";
 import { ScoreLabel } from "../components/ui/Score";
 import { PillTabs } from "../components/ui/Tabs";
 import { ArticleLayout, RailSection } from "../components/ui/Page";
@@ -310,6 +311,7 @@ export default function ItemPage() {
           <p className="mt-2 text-[12px] leading-relaxed text-ink-3">本站收录：{fullDateTime(item.discoveredAt)}
             {item.evidence?.sourceDateKind === "future_issue" && item.evidence.sourceDate && <> · 来源标注的未来日期（可能为卷期日期）：{fullDateTime(item.evidence.sourceDate)}；不代表已经发表或产生新进展</>}
           </p>
+          {item.scoreVotes && !clue && <ScoreBreakdown key={item.id} votes={item.scoreVotes} />}
           {item.summary && (
             <section className={isX ? "mt-4" : "mt-7 xl:mt-8"}>
               <div className="mb-2 text-[12px] font-semibold text-accent">{summaryOnly ? "摘要" : "模型导读"}</div>

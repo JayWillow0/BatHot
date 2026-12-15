@@ -144,7 +144,15 @@ export interface OutlineEntry {
   level: number;
 }
 
+export interface ScoreVote {
+  type: string;
+  values: number[];
+  weights: readonly number[];
+  score: number;
+}
+
 export interface ItemDetail extends ItemSummary {
+  scoreVotes?: ScoreVote[];
   readingMode: "full" | "summary-only";
   author: string | null;
   language: string | null;
