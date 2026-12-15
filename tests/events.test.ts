@@ -99,6 +99,9 @@ test("a report joins the fact the model names, and a revision keeps that members
   hold.open();
   const id = await report("second");
   const first = await groupArticle(id);
+  const [statusRow] = await sql`SELECT grouping_status, grouping_error FROM articles WHERE id = ${id}`;
+  assert.equal(statusRow.grouping_status, "complete", "a recorded decision settles grouping_status");
+  assert.equal(statusRow.grouping_error, null);
   assert.equal(first.verdict, "same-fact");
   assert.equal(first.factId, factId);
   const hits = provider.hits();

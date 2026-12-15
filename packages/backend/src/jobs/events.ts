@@ -1,5 +1,6 @@
 // Event jobs: serial grouping, debounced digests.
 import type { PgBoss } from "pg-boss";
+import { sql } from "../db.ts";
 import { groupArticle } from "../events/group.ts";
 import { composeStoryDigest } from "../events/digest.ts";
 import { BudgetExceededError, ReceiptBusyError } from "../providers/receipts.ts";
@@ -20,7 +21,11 @@ export async function registerEventJobs(boss: PgBoss) {
       }
       return result;
     } catch (error) {
-      if (error instanceof BudgetExceededError || error instanceof ReceiptBusyError) throw error;
+      // Budget/window pressure is passing and keeps the article 'pending'; anything else is a
+      // grouping failure worth seeing, retried by the queue and repaired from the admin.
+      if (!(error instanceof BudgetExceededError || error instanceof ReceiptBusyError)) {
+        await sql`UPDATE articles SET grouping_status = 'failed', grouping_error = ${String(error).slice(0, 500)} WHERE id = ${job.data.articleId}`;
+      }
       throw error;
     }
   });

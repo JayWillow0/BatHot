@@ -389,7 +389,7 @@ async function redirectEmptiedStories(articleId: string, left: number[], storyId
 }
 
 async function markGrouped(articleId: string) {
-  await sql`UPDATE articles SET grouped_at = coalesce(grouped_at, now()) WHERE id = ${articleId}`;
+  await sql`UPDATE articles SET grouped_at = coalesce(grouped_at, now()), grouping_status = 'complete', grouping_error = NULL WHERE id = ${articleId}`;
 }
 
 /** The live fact another report of the same page, or the X post this one replies to or quotes, belongs to. */
@@ -719,7 +719,7 @@ async function decide(articleId: string, opts: GroupOptions): Promise<GroupResul
     await tx`SELECT 1 FROM articles WHERE id = ${articleId} FOR UPDATE`;
     const late = await manualDecision(tx, articleId);
     if (late) {
-      await tx`UPDATE articles SET grouped_at = coalesce(grouped_at, now()) WHERE id = ${articleId}`;
+      await tx`UPDATE articles SET grouped_at = coalesce(grouped_at, now()), grouping_status = 'complete', grouping_error = NULL WHERE id = ${articleId}`;
       return { manual: late, factId: null, storyId: null };
     }
     const story = storyId ?? (await createStory(tx, newTitle, observedAt));
@@ -729,7 +729,7 @@ async function decide(articleId: string, opts: GroupOptions): Promise<GroupResul
     await tx`INSERT INTO fact_articles (fact_id, article_id, role, created_at) VALUES (${fact}, ${articleId}, ${role}, ${observedAt}) ON CONFLICT (fact_id, article_id) DO NOTHING`;
     await recordSignal(tx, story, articleId, source, "editorial", observedAt);
     await recordDecision(tx, articleId, fact, story, verdict, decisionCandidates, receipts[0] ?? null);
-    await tx`UPDATE articles SET grouped_at = coalesce(grouped_at, now()) WHERE id = ${articleId}`;
+    await tx`UPDATE articles SET grouped_at = coalesce(grouped_at, now()), grouping_status = 'complete', grouping_error = NULL WHERE id = ${articleId}`;
     return { manual: null, factId: fact, storyId: story };
   });
   for (const id of receipts) await completeReceipt(sql, id);

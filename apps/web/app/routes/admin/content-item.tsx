@@ -224,7 +224,13 @@ export default function ContentItem({ loaderData }: Route.ComponentProps) {
                 <span className="text-ink-4">没有进入过精选同步流</span>
               )}
             </Step>
-            <Step title="事件归组" tone={story ? "accent" : "muted"} meta={a.grouped_at ? `归组于 ${bj(a.grouped_at, true)}` : "未归组"}>
+            <Step
+              title="事件归组"
+              tone={a.grouping_status === "failed" ? "bad" : story ? "accent" : "muted"}
+              meta={a.grouped_at
+                ? `归组于 ${bj(a.grouped_at, true)}${a.grouping_status === "failed" ? " · 失败" : ""}`
+                : a.grouping_status === "failed" ? "归组失败" : a.grouping_status === "pending" ? "待归组" : "未归组"}
+            >
               {c.membership.map((m) => (
                 <div key={m.fact_id} className="mb-2">
                   <div>
