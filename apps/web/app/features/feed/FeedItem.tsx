@@ -1,3 +1,4 @@
+import { highlightParts } from "@aihot/contracts/search";
 import { EvidenceLabel } from "./Evidence";
 // One report in a feed. Desktop (≥ 961px): a white card beside the time rail. Mobile: a compact row
 // with a divider, the reason in a grey box. One markup, two presentations, as on the original site.
@@ -13,6 +14,7 @@ import { GroupDevelopments, GroupSources, LatestDevelopment } from "./ReadingGro
 import { QuotedLine } from "../item/QuotedPost";
 
 export interface FeedItemProps {
+  query?: string | null;
   item: FeedItemSummary;
   group?: GroupInfo | null;
   filters?: TimelineFilters;
@@ -22,7 +24,10 @@ export interface FeedItemProps {
   showTags?: boolean;
 }
 
-export const FeedItem = memo(function FeedItem({ item, group, filters, read = false, onOpen, showTags = false }: FeedItemProps) {
+export const FeedItem = memo(function FeedItem({ item, query, group, filters, read = false, onOpen, showTags = false }: FeedItemProps) {
+  const mark = (text: string) => query ? highlightParts(text, query).map((part, i) =>
+    i % 2 ? <mark key={i} className="rounded-mark bg-amber-soft text-amber-ink">{part}</mark> : part
+  ) : text;
   const clue = item.evidence?.level === "title_only" || item.evidence?.level === "unconfirmed";
   const isX = item.channel === "x" && !!item.x;
   const open = () => onOpen?.(item.id);
@@ -33,7 +38,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
   return (
     <article className="relative min-w-0 lg:card lg:card-hover lg:px-[18px] lg:pb-[14px] lg:pt-[15px]" data-item-id={item.id}>
       <header className="flex min-h-[18px] items-center gap-2 text-[12.5px] leading-[18px] text-ink-4">
-        <SourceLine item={item} className="text-ink-4" />
+        <SourceLine mark={mark} item={item} className="text-ink-4" />
         {item.selected && !clue && (
           <span className="hidden lg:inline-flex">
             <SelectedBadge />
@@ -56,17 +61,17 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
       {isX ? (
         <p className={`mt-2 whitespace-pre-line text-[15px] leading-[1.75] line-clamp-5 lg:line-clamp-4 ${read ? "text-ink-4" : "text-ink"}`}>
           <IntentLink to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">
-            {item.summary ?? item.title}
+            {mark(item.summary ?? item.title)}
           </IntentLink>
         </p>
       ) : (
         <>
           <h3 className={`mt-2 line-clamp-2 text-[17px] font-bold leading-[1.55] lg:line-clamp-none lg:font-[650] ${read ? "text-ink-4" : "text-ink"}`}>
             <IntentLink to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">
-              {item.title}
+              {mark(item.title)}
             </IntentLink>
           </h3>
-          {item.summary && <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-[1.75] text-ink-3 lg:mt-2 lg:line-clamp-3 lg:text-[15px]">{item.summary}</p>}
+          {item.summary && <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-[1.75] text-ink-3 lg:mt-2 lg:line-clamp-3 lg:text-[15px]">{mark(item.summary)}</p>}
         </>
       )}
 
@@ -82,7 +87,7 @@ export const FeedItem = memo(function FeedItem({ item, group, filters, read = fa
           )}
           {tags.map((t) => (
             <Link key={t} to={`/all?tag=${encodeURIComponent(t)}`} className="hover:text-accent">
-              #{t}
+              #{mark(t)}
             </Link>
           ))}
         </div>

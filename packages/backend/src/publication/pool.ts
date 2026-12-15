@@ -1,4 +1,5 @@
 // Public pool (/all) with numeric pages, and search in its two orderings.
+import { queryTerms } from "@aihot/contracts/search";
 import type { PoolResponse, TimelineFilters } from "@aihot/contracts/site";
 import { beijingDate, beijingMidnight } from "@aihot/contracts/time";
 import { one, sql, withCustomPlans, type Db } from "../db.ts";
@@ -52,12 +53,7 @@ export async function withSearchCapacity<T>(fn: (db: Db) => Promise<T>): Promise
 
 /** Search terms: whitespace separated, lower-cased, LIKE metacharacters escaped. */
 export function searchTerms(q: string): string[] {
-  return q
-    .toLowerCase()
-    .split(/\s+/)
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, 6)
+  return queryTerms(q)
     .map((t) => t.replace(/[\\%_]/g, (m) => `\\${m}`));
 }
 
