@@ -7,7 +7,6 @@ import { Collapse } from "../../components/ui/Presence";
 import type { TimelineCard, TimelineFilters, TimelineResponse } from "@aihot/contracts/site";
 import { FeedItem } from "./FeedItem";
 import { IconChevronDown } from "../../components/icons";
-import { RingMark } from "../../components/Logo";
 import { EmptyState } from "../../components/ui/Page";
 import { beijingDate, beijingTime, beijingWeekday } from "../../lib/format";
 import { markRead, useReadSet } from "../../lib/local-state";
@@ -310,9 +309,15 @@ export function FeedEnd({ loading, error, hasMore, manual, empty, onMore }: { lo
   return (
     <div className="flex justify-center py-6">
       {loading ? (
-        <span className="inline-flex items-center gap-2 text-[12.5px] text-ink-4">
-          <RingMark className="size-4 text-accent" spinning /> 正在加载
-        </span>
+        <div role="status" className="grid w-full grid-cols-[48px_minmax(0,1fr)] items-start lg:grid-cols-[86px_minmax(0,1fr)]">
+          <span className="sr-only">正在加载</span>
+          <span className="skeleton mt-1 h-3 w-9" />
+          <div className="space-y-2" aria-hidden="true">
+            <div className="skeleton h-3 w-24" />
+            <div className="skeleton h-4 w-3/4" />
+            <div className="skeleton h-3 w-1/2" />
+          </div>
+        </div>
       ) : error ? (
         <button type="button" onClick={onMore} className="h-9 rounded-full border border-hot/30 px-4 text-[13px] text-hot hover:bg-hot-soft">
           加载失败，点此重试
