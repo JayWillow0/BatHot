@@ -14,12 +14,16 @@ test("a date and time without a zone is in the source's offset, not the server's
   assert.equal(iso("2026-09-26 10:00", "-07:00"), "2026-09-26T17:00:00.000Z");
 });
 
-test("a bare date is midnight in the source's offset; an ISO date alone stays UTC midnight", () => {
+test("a bare date is midnight in the source's offset, an ISO date alone included (upstream dates.ts)", () => {
   assert.equal(iso("2026/09/26"), "2026-09-25T16:00:00.000Z");
   assert.equal(iso("2026年9月26日"), "2026-09-25T16:00:00.000Z");
   assert.equal(iso("Sep 26, 2026"), "2026-09-25T16:00:00.000Z");
-  assert.equal(iso("2026-09-26"), "2026-09-26T00:00:00.000Z");
+  // Upstream 2026-12 semantics: a calendar day always belongs to the source, ISO date-only text included.
+  assert.equal(iso("2026-09-26"), "2026-09-25T16:00:00.000Z");
   assert.equal(iso("September 26th, 2026", "+00:00"), "2026-09-26T00:00:00.000Z");
+  assert.equal(iso("9/26/2026"), "2026-09-25T16:00:00.000Z", "month-first (US) numeric");
+  assert.equal(iso("2026年11月25日 15時12分"), "2026-11-25T07:12:00.000Z", "Japanese printed clock");
+  assert.equal(iso("20261125151200"), "2026-11-25T07:12:00.000Z", "compact 14-digit");
 });
 
 test("a date that carries its zone keeps it", () => {
