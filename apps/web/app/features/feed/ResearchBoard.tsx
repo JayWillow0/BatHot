@@ -1,4 +1,7 @@
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { directions, researchCategories, type ResearchFilters } from "@aihot/contracts/research";
+import { CATEGORY_LABELS, isCategoryKey } from "@aihot/contracts/taxonomy";
+import { Select } from "../../components/ui/Controls";
 import type { ResearchDiscovery, ResearchEntry } from "@aihot/contracts/site";
 import { MATERIAL_LABELS, type EvidenceView } from "@aihot/contracts/evidence";
 import { DISCOVERY } from "@aihot/industry/discovery";
@@ -216,7 +219,35 @@ function ResourceCard({ e, rank }: { e: ResearchEntry; rank: number }) {
   );
 }
 
-export function ResearchBoard({ discovery }: { discovery: ResearchDiscovery }) {
+function ResearchControls({ filters }: { filters: ResearchFilters }) {
+  const [, setParams] = useSearchParams();
+  const apply = (key: keyof ResearchFilters, value: string) => {
+    const next = new URLSearchParams(filters);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { preventScrollReset: true });
+  };
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="研究筛选">
+      <Select aria-label="研究方向" value={filters.direction ?? ""} onChange={(e) => apply("direction", e.target.value)}>
+        <option value="">全部方向</option>
+        {directions.map((tag) => <option key={tag}>{tag}</option>)}
+      </Select>
+      <Select aria-label="内容类型" value={filters.category ?? ""} onChange={(e) => apply("category", e.target.value)}>
+        <option value="">全部类型</option>
+        {researchCategories.map((key) => <option key={key} value={key}>{isCategoryKey(key) ? CATEGORY_LABELS[key] : key}</option>)}
+      </Select>
+      <Select aria-label="材料状态" value={filters.material ?? ""} onChange={(e) => apply("material", e.target.value)}>
+        <option value="">全部材料</option>
+        <option value="body">已取得正文</option>
+        <option value="abstract">含摘要</option>
+      </Select>
+      {Object.keys(filters).length > 0 && <Link to="/hot" className="self-center px-1 text-[12px] text-accent hover:underline">清除筛选</Link>}
+    </div>
+  );
+}
+
+export function ResearchBoard({ discovery, filters }: { discovery: ResearchDiscovery; filters: ResearchFilters }) {
   const { works, resources } = discovery;
   const [lead, ...rest] = works;
   const runners = rest.slice(0, 2);
@@ -234,19 +265,20 @@ export function ResearchBoard({ discovery }: { discovery: ResearchDiscovery }) {
             近 {HOT.windowHours / 24} 天的新工作、数据与工具 · {DISCOVERY.description}
           </p>
         </div>
-        <p className="text-[12px] text-ink-4">单源可入选 · 重复收录不加分 · 按方向与材料排序</p>
+        <ResearchControls filters={filters} />
       </header>
 
+      {discovery.totals?.capped && <p className="mb-3 text-[12px] text-ink-4">候选超过上限，筛选与计数仅覆盖最近 2000 条候选。</p>}
       {!works.length && !resources.length ? (
         <div className="card rounded-sheet">
-          <EmptyState title="本期暂无符合条件的发现">方向相关、材料可判断的新工作会出现在这里；可先到「全部动态」查看研究线索。</EmptyState>
+          <EmptyState title={Object.keys(filters).length ? "当前筛选下暂无发现" : "本期暂无符合条件的发现"}>方向相关、材料可判断的新工作会出现在这里；可先到「全部动态」查看研究线索。</EmptyState>
         </div>
       ) : (
         <>
-          <section aria-label="相关新工作">
+          {(!filters.category || works.length > 0) && <section aria-label="相关新工作">
             <div className="mb-3 flex items-baseline justify-between px-1">
               <h2 className="text-[15px] font-semibold text-ink">
-                相关新工作 <span className="num ml-0.5 font-normal text-ink-4">{works.length}</span>
+                相关新工作 <span className="num ml-0.5 font-normal text-ink-4">{works.length}{discovery.totals && discovery.totals.works > works.length && ` / ${discovery.totals.works}`}</span>
               </h2>
               <span className="hidden text-[12px] text-ink-4 lg:block">匹配方向 · 材料状态 · 日期 · 原文</span>
             </div>
@@ -273,12 +305,12 @@ export function ResearchBoard({ discovery }: { discovery: ResearchDiscovery }) {
             ) : (
               <p className="rounded-card border border-dashed border-line-strong p-6 text-[14px] text-ink-3">本期暂无符合方向与材料要求的新工作。</p>
             )}
-          </section>
+          </section>}
 
-          <section aria-label="数据与工具" className="mt-6 lg:mt-7">
+          {(!filters.category || resources.length > 0) && <section aria-label="数据与工具" className="mt-6 lg:mt-7">
             <div className="mb-3 flex items-baseline justify-between px-1">
               <h2 className="text-[15px] font-semibold text-ink">
-                数据与工具 <span className="num ml-0.5 font-normal text-ink-4">{resources.length}</span>
+                数据与工具 <span className="num ml-0.5 font-normal text-ink-4">{resources.length}{discovery.totals && discovery.totals.resources > resources.length && ` / ${discovery.totals.resources}`}</span>
               </h2>
               <span className="hidden text-[12px] text-ink-4 lg:block">入口来自已取得材料 · 未验证可访问性</span>
             </div>
@@ -291,7 +323,7 @@ export function ResearchBoard({ discovery }: { discovery: ResearchDiscovery }) {
             ) : (
               <p className="rounded-card border border-dashed border-line-strong p-6 text-[14px] text-ink-3">本期暂无新发现的数据集或工具入口。</p>
             )}
-          </section>
+          </section>}
         </>
       )}
 

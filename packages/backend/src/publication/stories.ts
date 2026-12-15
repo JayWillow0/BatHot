@@ -1,3 +1,4 @@
+import type { ResearchFilters } from "@aihot/contracts/research";
 import { normalizedDoiUrl } from "../lib/doi.ts";
 import { loadResearchDiscovery, RESEARCH_VERSION } from "./research.ts";
 // Stories (events) and the hot ranking through the public read layer. The website sees heat values;
@@ -225,10 +226,10 @@ async function queryHotCovers(entries: Array<{ storyId: number; representativeIt
   return covers;
 }
 
-export async function loadHot(): Promise<HotResponse> {
+export async function loadHot(filters: ResearchFilters = {}): Promise<HotResponse> {
   if (HOT.mode === "research") return {
     mode: "research", computedAt: new Date().toISOString(), ruleVersion: RESEARCH_VERSION,
-    windowHours: HOT.windowHours, halfLifeHours: HOT.halfLifeHours, entries: [], discovery: await loadResearchDiscovery(),
+    windowHours: HOT.windowHours, halfLifeHours: HOT.halfLifeHours, entries: [], discovery: await loadResearchDiscovery(new Date(), filters),
   };
   const ranking = await latestHotRanking();
   if (!ranking) return { computedAt: null, ruleVersion: null, windowHours: HOT.windowHours, halfLifeHours: HOT.halfLifeHours, entries: [] };

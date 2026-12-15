@@ -1,3 +1,4 @@
+import type { ResearchFilters } from "@aihot/contracts/research";
 import type { ResearchEntry, ResearchDiscovery } from "@aihot/contracts/site";
 import { DISCOVERY } from "@aihot/industry/discovery";
 import { doiIdentity, normalizedDoiUrl } from "./doi.ts";
@@ -41,7 +42,7 @@ export function researchKeys(url: string, factId: number | null, rawDoi?: string
   return keys;
 }
 
-export function rankResearch(current: ResearchCandidate[], now: Date, windowHours: number, history: ResearchIdentity[] = []): ResearchDiscovery {
+export function rankResearch(current: ResearchCandidate[], now: Date, windowHours: number, history: ResearchIdentity[] = [], filters: ResearchFilters = {}): ResearchDiscovery {
   const candidates: Array<ResearchIdentity & { entry?: ResearchEntry }> = [...current, ...history];
   const end = now.getTime(), start = end - windowHours * 3600_000;
   // Union identities before filtering: an old duplicate must not become new because it was re-collected.
@@ -69,7 +70,12 @@ export function rankResearch(current: ResearchCandidate[], now: Date, windowHour
       if (!entry) return [];
       const level = entry.item.evidence?.level;
       if (level !== "body" && level !== "abstract") return [];
+      // Keep every alias in the identity/date decision above. Pick the representative
+      // from matching evidence before the per-kind result limits.
+      if (filters.material && filters.material !== level) return [];
+      if (filters.category && filters.category !== entry.item.category) return [];
       const tags = entry.item.tags;
+      if (filters.direction && !tags.includes(filters.direction)) return [];
       const core = DISCOVERY.coreTags.filter((t) => tags.includes(t));
       const related = DISCOVERY.relatedTags.filter((t) => tags.includes(t));
       if (!core.length && !related.length) return [];
@@ -92,8 +98,11 @@ export function rankResearch(current: ResearchCandidate[], now: Date, windowHour
     }
   }
   ranked.sort((a, b) => b.relevance - a.relevance || b.evidence - a.evidence || b.at - a.at || (b.entry.item.score ?? 0) - (a.entry.item.score ?? 0) || a.entry.item.id.localeCompare(b.entry.item.id));
+  const works = ranked.filter((r) => r.entry.kind === "work");
+  const resources = ranked.filter((r) => r.entry.kind === "resource");
   return {
-    works: ranked.filter((r) => r.entry.kind === "work").slice(0, DISCOVERY.workLimit).map((r) => r.entry),
-    resources: ranked.filter((r) => r.entry.kind === "resource").slice(0, DISCOVERY.resourceLimit).map((r) => r.entry),
+    totals: { works: works.length, resources: resources.length, capped: false },
+    works: works.slice(0, DISCOVERY.workLimit).map((r) => r.entry),
+    resources: resources.slice(0, DISCOVERY.resourceLimit).map((r) => r.entry),
   };
 }

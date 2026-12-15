@@ -5,7 +5,8 @@ import { HOT } from "@aihot/industry/hot";
 import { hotHoursLabel } from "@aihot/contracts/hot";
 import { Link, useLoaderData } from "react-router";
 import type { HotEntryView, HotResponse } from "@aihot/contracts/site";
-import { loadOr404 } from "../lib/api.server";
+import { researchFilters } from "@aihot/contracts/research";
+import { loadOr404, queryString } from "../lib/api.server";
 import { pageMeta } from "../lib/seo";
 import { monthDayTime, shortSourceName } from "../lib/format";
 import { Badge } from "../components/ui/Badge";
@@ -16,7 +17,12 @@ import { Faces } from "../features/hot/Faces";
 import { Delta } from "../features/hot/Delta";
 
 export async function loader({ request }: { request: Request }) {
-  return { hot: await loadOr404<HotResponse>("/api/site/hot", { signal: request.signal }) };
+  const params = new URL(request.url).searchParams;
+  const filters = HOT.mode === "research" ? researchFilters({
+    direction: params.get("direction") || undefined, category: params.get("category") || undefined, material: params.get("material") || undefined,
+  }) : {};
+  if (!filters) throw new Response("无效的研究筛选条件", { status: 400 });
+  return { filters, hot: await loadOr404<HotResponse>("/api/site/hot" + queryString(filters), { signal: request.signal }) };
 }
 
 export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
@@ -226,8 +232,8 @@ function Row({ e }: { e: HotEntryView }) {
 }
 
 export default function HotPage() {
-  const { hot } = useLoaderData<typeof loader>();
-  if (hot.mode === "research") return <ResearchBoard discovery={hot.discovery ?? { works: [], resources: [] }} />;
+  const { hot, filters } = useLoaderData<typeof loader>();
+  if (hot.mode === "research") return <ResearchBoard filters={filters} discovery={hot.discovery ?? { works: [], resources: [] }} />;
   const [lead, ...rest] = hot.entries;
   const runners = rest.slice(0, 2);
   const others = rest.slice(2);

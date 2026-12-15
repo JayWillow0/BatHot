@@ -250,6 +250,7 @@ export interface ResearchEntry {
 }
 
 export interface ResearchDiscovery {
+  totals?: { works: number; resources: number; capped: boolean };
   works: ResearchEntry[];
   resources: ResearchEntry[];
 }

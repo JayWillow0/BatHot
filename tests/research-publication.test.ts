@@ -55,6 +55,11 @@ test("academic public routes respect release/withdrawal/evidence and recover exp
       assert.ok(result.body.includes(work));
       assert.ok(!result.body.includes(clue));
     }
+    const query = await app.inject({ method: "GET", url: "/api/site/hot?category=dataset&material=body&direction=LFP" });
+    assert.equal(query.statusCode, 200);
+    assert.ok(query.json().discovery.resources.some((r: { item: { id: string } }) => r.item.id === data));
+    assert.deepEqual(query.json().discovery.works, []);
+    assert.equal((await app.inject({ method: "GET", url: "/api/site/hot?direction=unknown" })).statusCode, 400);
     const detail = await app.inject({ method: "GET", url: `/api/site/items/${clue}` });
     assert.equal(detail.json().evidence.level, "title_only");
   } finally { await app.close(); }

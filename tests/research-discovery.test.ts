@@ -74,3 +74,18 @@ test("resources require explicit destinations and never imply accessibility or r
   assert.equal(result.resources[0]?.item.id, "data");
   assert.equal(result.resources[0]?.resources.length, 2);
 });
+
+test("filter before top six, without reviving historical or weak copies", () => {
+  const items = Array.from({ length: 7 }, (_, i) => candidate("lfp" + i, { score: 90 }));
+  const target = candidate("bms", { tags: ["BMS"], score: 40 });
+  const all = [...items, target, candidate("clue", { level: "title_only", tags: ["BMS"] })];
+  const filtered = (history: ResearchCandidate[] = []) => rankResearch(all, now, 720, history,
+    { direction: "BMS", category: "paper", material: "abstract" });
+  assert.equal(rank(all).works.length, 6);
+  assert.equal(rank(all).totals?.works, 8);
+  assert.ok(!rank(all).works.some((r) => r.item.id === "bms"));
+  assert.deepEqual(filtered().works.map((r) => r.item.id), ["bms"]);
+  assert.deepEqual(filtered([candidate("old", { keys: target.keys, firstSeen: "2026-01-01" })]).works, []);
+  assert.deepEqual(rankResearch(all, now, 720, [], { material: "body" }).works, []);
+  assert.deepEqual(rankResearch(all, now, 720, [], { category: "tool" }).works, []);
+});
