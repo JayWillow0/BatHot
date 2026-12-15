@@ -65,7 +65,7 @@ test("academic public routes respect release/withdrawal/evidence and recover exp
   } finally { await app.close(); }
 });
 
-test("academic model axes are normalized and persisted; a title-only model overclaim is capped", acad, async () => {
+test("academic scoring persists decisive and forced votes, caps title echoes and skips empty evidence", acad, async () => {
   await seedSource();
   const provider = await stub((_n, request) => {
     const body = JSON.parse(request.body), text = JSON.stringify(body.messages);
@@ -79,14 +79,15 @@ test("academic model axes are normalized and persisted; a title-only model overc
     process.env[`${prefix}_BASE_URL`] = `${provider.url}/v1`; process.env[`${prefix}_API_KEY`] = "test-key";
   }
   try {
-    for (const clue of [false, true]) {
-      const { articleId } = await upsertMaterial({ sourceId: source, url: `https://example.org/${T}/axes-${clue}`, title: "LFP battery research", bodyText: clue ? null : BODY, bodyStatus: clue ? "none" : "ok", via: "fetch" });
-      await analyzeArticle(articleId);
+    for (const [kind, expected, count] of [["full", 100, 1], ["forced", 100, 2], ["echo", 30, 2], ["empty", null, 0]] as const) {
+      const clue = kind === "empty" || kind === "echo";
+      const { articleId } = await upsertMaterial({ sourceId: source, url: `https://example.org/${T}/axes-${kind}`, title: "LFP battery research", excerpt: kind === "echo" ? "LFP battery research" : null, bodyText: clue ? null : BODY, bodyStatus: clue ? "none" : "ok", via: "fetch" });
+      await analyzeArticle(articleId, { allVotes: kind === "forced" });
       const [row] = await sql`SELECT score, selected, output FROM analyses WHERE article_id = ${articleId} ORDER BY id DESC LIMIT 1`;
-      assert.equal(Number(row!.score), clue ? 30 : 100);
+      assert.equal(row!.score === null ? null : Number(row!.score), expected, kind);
       assert.equal(row!.selected, !clue);
-      assert.equal(row!.output.scoreVersion, "academic-axes-v1");
-      assert.equal(row!.output.scoreAxes.length, 2);
+      assert.equal(row!.output.scoreVersion, count ? "academic-axes-v1" : null);
+      assert.equal(row!.output.scoreAxes.length, count, kind);
     }
   } finally { await provider.close(); }
 });
