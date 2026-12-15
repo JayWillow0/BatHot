@@ -1,6 +1,7 @@
 import { TOPIC_GROUPS } from "@aihot/industry/discovery";
 import { SITE } from "@aihot/industry/site";
 import { Link, useLoaderData } from "react-router";
+import { beijingDate } from "../lib/format";
 import { apiGet } from "../lib/api.server";
 import { pageMeta } from "../lib/seo";
 
@@ -60,8 +61,9 @@ export default function TopicsPage() {
                   >
                     <span className="text-[15px] font-bold text-ink transition-colors group-hover:text-accent">{t.name}</span>
                     <span className="mt-1.5 line-clamp-2 flex-1 text-[12.5px] leading-[1.7] text-ink-3">{t.definition}</span>
-                    <span className="mono mt-3 text-[11.5px] text-accent">
-                      查看 {t.total} 条精选 <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+                    <span className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11.5px]">
+                      <span className="text-accent">近 30 天 <b className="num">{t.recent}</b> 条 · 共 {t.total} 条精选</span>
+                      {t.latestAt && <time className="num text-ink-4" dateTime={t.latestAt}>最近 {beijingDate(t.latestAt)}</time>}
                     </span>
                   </Link>
                 </li>
