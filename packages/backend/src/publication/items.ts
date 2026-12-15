@@ -97,6 +97,26 @@ export function selectedCondition(now: Date) {
   return sql`p.visibility = 'public' AND p.selected AND p.visible_after <= ${now}`;
 }
 
+/**
+ * The export seat (upstream 0043, read-side form): of the selected public reports of one fact, only
+ * the representative reaches RSS and the v1 selected list — first-party first, else the earliest
+ * timeline entry, the article id breaking ties so the winner is deterministic. The website keeps
+ * showing every report; only the outbound surfaces fold. The selected sync ledger keeps its per-article
+ * operations (no sync consumer yet; revisit when one exists).
+ */
+export function seatCondition(now: Date) {
+  return sql`${selectedCondition(now)} AND (
+    p.fact_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM publications q
+      WHERE q.fact_id = p.fact_id AND q.article_id <> p.article_id
+        AND q.visibility = 'public' AND q.selected AND q.visible_after <= ${now}
+        AND (q.first_party AND NOT p.first_party
+          OR (q.first_party = p.first_party AND q.timeline_at < p.timeline_at)
+          OR (q.first_party = p.first_party AND q.timeline_at = p.timeline_at AND q.article_id < p.article_id))
+    )
+  )`;
+}
+
 export function channelCondition(channel: ChannelKey | null | undefined) {
   if (!channel || channel === "all") return sql``;
   if (channel === "firstParty") return sql`AND p.first_party`;
