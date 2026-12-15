@@ -116,7 +116,15 @@ export interface TimelineFilters {
   topic?: string | null;
 }
 
+export interface HomeOverview {
+  collected: number;
+  selected: number;
+  stories?: number;
+  research?: ResearchDiscovery["totals"];
+}
+
 export interface TimelineResponse {
+  overview?: HomeOverview;
   filters: TimelineFilters;
   cards: TimelineCard[];
   nextCursor: string | null;

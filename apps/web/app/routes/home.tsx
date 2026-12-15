@@ -1,3 +1,4 @@
+import { HOT } from "@aihot/industry/hot";
 import { SITE, withSubject } from "@aihot/industry/site";
 import { data as withHeaders, redirect, useLoaderData } from "react-router";
 import type { Route } from "./+types/home";
@@ -46,6 +47,18 @@ function TodayLabel() {
   );
 }
 
+function Overview({ stats }: { stats: TimelineResponse["overview"] }) {
+  if (!stats) return null;
+  const r = stats.research;
+  return (
+    <span className="num text-right text-[12px] font-normal leading-5 text-ink-4">
+      今日收录 {stats.collected} · 精选 {stats.selected}
+      {stats.stories !== undefined && <> · 新事件 {stats.stories}</>}
+      {r && <span className="block lg:inline">　近 {HOT.windowHours / 24} 天{r.capped && "（限最近 2000 条候选）"} · 工作 {r.works} · 资源 {r.resources}</span>}
+    </span>
+  );
+}
+
 export default function Home() {
   const { data, filters } = useLoaderData<typeof loader>();
   const title = filters.tag ? `#${filters.tag}` : "精选";
@@ -57,7 +70,10 @@ export default function Home() {
         <TodayLabel />
       </div>
       <div className="hidden lg:block">
-        <h1 className="text-[24px] font-semibold leading-[1.3] text-ink">{title}</h1>
+        <div className="flex items-baseline justify-between gap-2">
+          <h1 className="text-[24px] font-semibold leading-[1.3] text-ink">{title}</h1>
+          <Overview stats={data.overview} />
+        </div>
         <div className="mb-5 mt-4 flex items-center justify-between gap-4">
           <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-desk" className="min-w-0" />
           <SearchField variant="track" keep={{ category: filters.category }} />
@@ -66,7 +82,10 @@ export default function Home() {
 
       {data.hot && <HotTopics entries={data.hot} />}
 
-      <h2 className="mt-6 text-[20px] font-bold text-ink lg:hidden">{filters.tag ? title : "最新精选"}</h2>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 lg:hidden">
+        <h2 className="text-[20px] font-bold text-ink">{filters.tag ? title : "最新精选"}</h2>
+        <Overview stats={data.overview} />
+      </div>
       <div className="-mx-4 mt-3 flex items-center gap-2 pl-4 pr-2 lg:hidden">
         <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-mobile" size="sm" className="min-w-0 flex-1" />
         <SearchIconLink />
