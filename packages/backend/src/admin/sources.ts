@@ -1,5 +1,6 @@
 // Source administration (F18): list, detail, preview (fetch without storing), edit, create with
 // duplicate checks, pause/resume and manual collection. Every change is audited.
+import { listedCondition } from "../publication/items.ts";
 import { z } from "zod";
 import { sql } from "../db.ts";
 import { enqueue, QUEUES } from "../jobs/queue.ts";
@@ -29,12 +30,26 @@ export interface SourceListFilters {
 export async function listSources(f: SourceListFilters) {
   const page = Math.max(1, f.page ?? 1);
   const q = f.q?.trim() ? `%${f.q.trim()}%` : null;
+  const now = new Date();
   const rows = await sql`
     SELECT s.id, s.name, s.kind, s.tier, s.participation_mode, s.enabled, s.health, s.fail_count, s.interval_minutes,
            s.last_ok_at, s.last_fetch_at, s.last_error, s.first_party, s.next_fetch_at,
-           (SELECT count(*)::int FROM articles a WHERE a.source_id = s.id AND a.discovered_at > now() - interval '7 days') AS items_7d,
-           (SELECT count(*)::int FROM publications p WHERE p.source_id = s.id AND p.selected AND p.discovered_at > now() - interval '30 days') AS selected_30d
+           volume.*, runs.*
     FROM sources s
+    CROSS JOIN LATERAL (
+      SELECT count(*)::int AS items_30d,
+        count(*) FILTER (WHERE a.discovered_at > now() - interval '7 days')::int AS items_7d,
+        count(p.article_id)::int AS eligible_30d,
+        count(*) FILTER (WHERE p.selected)::int AS selected_30d,
+        (count(p.fact_id) - count(DISTINCT p.fact_id))::int AS repeated_30d
+      FROM articles a LEFT JOIN publications p ON p.article_id = a.id AND p.eligible AND ${listedCondition(now)}
+      WHERE a.source_id = s.id AND a.discovered_at > now() - interval '30 days' AND a.discovered_at <= now()
+    ) volume
+    CROSS JOIN LATERAL (
+      SELECT count(*)::int AS tries_30d, count(*) FILTER (WHERE status = 'failed')::int AS failed_30d
+      FROM fetch_runs WHERE source_id = s.id AND started_at > now() - interval '30 days'
+        AND started_at <= now() AND status IN ('ok', 'failed')
+    ) runs
     WHERE (${q}::text IS NULL OR s.name ILIKE ${q} OR s.id ILIKE ${q} OR s.config::text ILIKE ${q})
       AND (${f.kind ?? null}::text IS NULL OR s.kind = ${f.kind ?? null})
       AND (${f.health ?? null}::text IS NULL OR s.health = ${f.health ?? null})

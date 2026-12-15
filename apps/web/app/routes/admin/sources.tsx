@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { SITE } from "@aihot/industry/site";
 import { Form, Link, useNavigate, useSearchParams } from "react-router";
 import type { Route } from "./+types/sources";
 import { adminGet } from "../../lib/admin.server";
-import { num } from "../../features/admin/format";
+import { num, pct } from "../../features/admin/format";
 import { HEALTH_LABEL, KIND_LABEL, MODE_LABEL } from "../../features/admin/labels";
 import { AdminPage, Badge, ButtonLink, Card, DataTable, Dot, FilterChips, healthTone, Input, Pager, Select, Stat, Time } from "../../features/admin/ui";
 
@@ -22,6 +23,11 @@ interface SourceRow {
   first_party: boolean;
   next_fetch_at: string | null;
   items_7d: number;
+  items_30d: number;
+  eligible_30d: number;
+  repeated_30d: number;
+  tries_30d: number;
+  failed_30d: number;
   selected_30d: number;
 }
 
@@ -39,6 +45,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export const meta: Route.MetaFunction = () => [{ title: `信源 · ${SITE.name} 后台` }];
 
 export default function Sources({ loaderData }: Route.ComponentProps) {
+  const [quality, setQuality] = useState(false);
   const { rows, totals, page } = loaderData;
   const [sp] = useSearchParams();
   const navigate = useNavigate();
@@ -61,6 +68,8 @@ export default function Sources({ loaderData }: Route.ComponentProps) {
             <Input name="q" defaultValue={sp.get("q") ?? ""} placeholder="名称、ID 或地址" aria-label="搜索信源" />
           </Form>
           <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="text-[13px] text-accent hover:underline" aria-pressed={quality}
+              onClick={() => setQuality(!quality)}>{quality ? "返回运行状态" : "查看 30 天质量"}</button>
             <FilterChips param="health" options={[{ value: "", label: "全部" }, { value: "failing", label: "失败" }, { value: "degraded", label: "不稳定" }, { value: "paused", label: "暂停" }]} />
             <Select
               aria-label="类型"
@@ -81,6 +90,9 @@ export default function Sources({ loaderData }: Route.ComponentProps) {
             </Select>
           </div>
         </div>
+        {quality && <p className="border-b border-line px-3 py-2 text-[12px] text-ink-3">
+          近 30 天按收录时间统计。精选率和同事实重复率以公开有效条目为分母，重复只算本源同一事实的额外报道。失败率按成功与失败的抓取次数计算，无样本显示 —。
+        </p>}
         <DataTable
           rows={rows}
           rowKey={(r) => r.id}
@@ -122,10 +134,17 @@ export default function Sources({ loaderData }: Route.ComponentProps) {
                 </span>
               ),
             },
-            { key: "ok", label: "上次成功", render: (r) => <Time at={r.last_ok_at} /> },
-            { key: "interval", label: "频率", align: "right", render: (r) => `${r.interval_minutes} 分` },
-            { key: "items", label: "7 天条目", align: "right", render: (r) => num(r.items_7d) },
-            { key: "sel", label: "30 天精选", align: "right", render: (r) => num(r.selected_30d) },
+            ...(quality ? [
+              { key: "volume", label: "采集 / 有效", align: "right" as const, render: (r: SourceRow) => num(r.items_30d) + " / " + num(r.eligible_30d) },
+              { key: "picks", label: "精选 / 精选率", align: "right" as const, render: (r: SourceRow) => num(r.selected_30d) + " / " + pct(r.selected_30d / r.eligible_30d) },
+              { key: "repeat", label: "同事实重复率", align: "right" as const, render: (r: SourceRow) => pct(r.repeated_30d / r.eligible_30d) },
+              { key: "failed", label: "抓取失败率", align: "right" as const, render: (r: SourceRow) => pct(r.failed_30d / r.tries_30d) },
+            ] : [
+              { key: "ok", label: "上次成功", render: (r: SourceRow) => <Time at={r.last_ok_at} /> },
+              { key: "interval", label: "频率", align: "right" as const, render: (r: SourceRow) => `${r.interval_minutes} 分` },
+              { key: "items", label: "7 天条目", align: "right" as const, render: (r: SourceRow) => num(r.items_7d) },
+              { key: "sel", label: "30 天精选", align: "right" as const, render: (r: SourceRow) => num(r.selected_30d) },
+            ]),
           ]}
         />
       </Card>
