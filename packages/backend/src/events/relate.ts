@@ -53,7 +53,6 @@ export const SIGNAL_SYSTEM = promptText("group-signal");
 const RelationSchema = z.enum(RELATIONS).catch("UNRELATED");
 
 export const BatchSchema = z.object({
-  query: z.string().max(400).catch(""),
   decisions: z
     .array(z.object({ id: z.string(), relation: RelationSchema, confidence: z.coerce.number().min(0).max(1).catch(0.5), note: z.string().max(400).catch("") }))
     .catch([]),
@@ -81,7 +80,7 @@ export function describeReport(r: ReportView, label: string, extra = ""): string
     `【${label}】${extra}`,
     `标题：${r.title}`,
     `来源：${r.source}${r.firstParty ? "（当事方/官方）" : ""}｜发布时间：${when(r.at)}`,
-    `摘要：${(r.summary ?? "").slice(0, 360) || "（无）"}`,
+    `摘要：${(r.summary ?? "").slice(0, 200) || "（无）"}`,
     f && (f.subject || f.action || f.object)
       ? `事实要素：主体=${f.subject || "?"}；动作=${f.action || "?"}；对象=${f.object || "?"}；日期=${f.occurredAt || "未知"}`
       : null,
