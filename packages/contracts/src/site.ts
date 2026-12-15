@@ -334,6 +334,7 @@ export interface StoryDetail {
   developments: StoryFactView[];
   officialReports: StoryReportView[];
   timeline: StoryReportView[];
+  distribution?: Array<{ start: string; end: string; all: number; official: number; selected: number }>;
   heat: HeatPoint[];
   related: Array<StoryRef & { relation: "storyline" | "related"; latestAt: string | null }>;
 }

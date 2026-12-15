@@ -1,4 +1,5 @@
 import type { ResearchFilters } from "@aihot/contracts/research";
+import { reportDistribution } from "./report-distribution.ts";
 import { normalizedDoiUrl } from "../lib/doi.ts";
 import { loadResearchDiscovery, RESEARCH_VERSION } from "./research.ts";
 // Stories (events) and the hot ranking through the public read layer. The website sees heat values;
@@ -164,6 +165,7 @@ export async function loadStoryDetail(storyId: number, now = new Date()): Promis
     },
     developments: developments.map((d) => ({ ...d, representative: reportView(d.representative) })),
     officialReports: reports.filter((r) => r.first_party).slice(0, 12).map(reportView),
+    distribution: HOT.mode === "discussion" ? reportDistribution(reports) : undefined,
     timeline: reports.slice(0, 100).map(reportView),
     heat: heat.map((h): HeatPoint => ({ hour: h.hour.toISOString(), heat: Number(h.heat), participants: h.participants })),
     related: related.map((r) => ({ publicId: r.public_id, title: r.title, relation: r.relation, latestAt: r.latest_at?.toISOString() ?? null })),

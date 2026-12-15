@@ -154,6 +154,34 @@ function TimelineRow({ r }: { r: StoryReportView }) {
 
 type Filter = "all" | "official" | "selected";
 
+function ReportBars({ bins, filter }: { bins: NonNullable<StoryDetail["distribution"]>; filter: Filter }) {
+  const [active, setActive] = useState<number | null>(null);
+  const peak = Math.max(...bins.map((b) => b[filter]));
+  if (bins.length < 2 || !peak) return null;
+  const selected = bins[active ?? -1] ?? bins.find((b) => b[filter] === peak)!;
+  const label = (b: typeof selected) => (b.end === b.start ? b.start : b.start + " 至 " + b.end) + " · " + b[filter] + " 篇";
+  return (
+    <details className="mt-3 text-[12px] text-ink-3">
+      <summary className="cursor-pointer text-accent hover:underline">
+        查看报道分布 · 共 {bins.reduce((sum, b) => sum + b[filter], 0)} 篇
+      </summary>
+      <p className="mt-2" aria-live="polite">{active === null && "峰值 "}{label(selected)}</p>
+      <div className="mt-1 flex h-14 items-stretch gap-px border-b border-line" onMouseLeave={() => setActive(null)}>
+        {bins.map((b, i) => (
+          <button key={b.start} type="button" title={label(b)} aria-label={label(b)}
+            onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)}
+            className="flex min-w-0 flex-1 items-end justify-center hover:bg-bg-sunk focus-visible:outline-accent">
+            <span className={`w-full max-w-6 rounded-t-mark bg-accent ${b === selected ? "" : "opacity-50"}`}
+              style={{ height: b[filter] ? "max(1px, " + (100 * b[filter] / peak) + "%)" : 0 }} />
+          </button>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-ink-4"><span>{bins[0]!.start}</span><span>{bins.at(-1)!.end}</span></div>
+      <p className="mt-1 text-ink-4">按来源日期统计，缺失时用收录日期。时间跨度较长时合并相邻日期。</p>
+    </details>
+  );
+}
+
 export default function StoryPage() {
   const { story } = useLoaderData<typeof loader>();
   const [filter, setFilter] = useState<Filter>("all");
@@ -321,6 +349,7 @@ export default function StoryPage() {
                 { key: "selected", label: "精选报道", count: counts.selected },
               ]}
             />
+            {story.distribution && <ReportBars key={story.publicId + filter} bins={story.distribution} filter={filter} />}
             {days.length === 0 ? (
               <p className="py-10 text-center text-[13px] text-ink-4">这个筛选下没有报道。</p>
             ) : (
@@ -337,7 +366,7 @@ export default function StoryPage() {
             )}
             {story.reportCount > story.timeline.length && (
               <p className="pt-3 text-center text-[12px] text-ink-4">
-                显示最近 {story.timeline.length} 篇，共 {story.reportCount} 篇报道。
+                列表仅在最近 {story.timeline.length} 篇中筛选，事件共 {story.reportCount} 篇报道。
               </p>
             )}
           </Panel>
