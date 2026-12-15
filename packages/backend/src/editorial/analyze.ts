@@ -44,8 +44,26 @@ export const ANALYZE_PROMPT_VERSION = Object.values(PROMPT_VERSIONS).join("+");
 
 // ── Scoring ───────────────────────────────────────────────────────────────────────────────
 
-/** Independent score calls per article; their sum decides, their mean (floored) is shown. */
+/** Independent score calls per article; their mean (floored) decides against the threshold. */
 export const SCORE_CALLS = 2;
+
+/**
+ * A first vote this far from the threshold decides on its own; only votes inside the band pay for a
+ * second one (it runs next anyway, reusing the provider's cached prompt). Most material is far below
+ * every threshold, so one call settles it. The bench (SelectBench / eval-selection) asks for all votes.
+ */
+export const SCORE_CRITICAL_BAND = 12;
+export function scoreNeedsSecondVote(firstScore: number, threshold: number): boolean {
+  return Math.abs(firstScore - threshold) <= SCORE_CRITICAL_BAND;
+}
+
+/** The votes a decision may rest on: both, or one outside the critical band. A lone in-band vote decides nothing. */
+function completeScores(scores: NonNullable<AnalysisRun["scores"]>): number[] | null {
+  if (scores.refused) return null;
+  if (scores.values.length === SCORE_CALLS) return scores.values;
+  if (scores.values.length === 1 && !scoreNeedsSecondVote(scores.values[0]!, scores.threshold)) return scores.values;
+  return null;
+}
 
 /**
  * The thresholds on the mean score, per source tier (industry/selection.ts): selected when
@@ -184,7 +202,7 @@ export function waitsForPage(a: AnalyzeInputArticle): boolean {
   return a.bodyStatus === "pending" && !a.bodyText && !a.xPost && pageFetchable(a.url, a.source.kind);
 }
 
-type StepOpts = { attemptTag?: string; scoreModel?: string };
+type StepOpts = { attemptTag?: string; scoreModel?: string; allVotes?: boolean };
 export class AnalysisInterruptedError extends Error {}
 
 function checkAnalysisRunning() {
@@ -246,6 +264,8 @@ async function runScores(a: AnalyzeInputArticle, threshold: number, opts: StepOp
       if (isContentFilter(error)) return { model, threshold, values, receiptIds, reused: false, refused: true };
       throw error;
     }
+    // Early stop: a first vote outside the critical band decides alone; the bench asks for all votes.
+    if (i === 0 && !opts.allVotes && !scoreNeedsSecondVote(values[0]!, threshold)) break;
   }
   return { model, threshold, values, receiptIds, reused, version: SELECTION.scoringVersion, axes };
 }
@@ -351,6 +371,11 @@ export async function runAnalysis(a: AnalyzeInputArticle, opts: StepOpts & { sta
   const prefilter = await runPrefilter(a, opts);
   // UNKNOWN is let through (its material is as complete as it will get); BLOCK stops here.
   if (prefilter.label === "BLOCK") return { prefilter, scores: null, writing: null, structure: null };
+  // A title-only lead never reaches any threshold (axes mode caps it at 30) and never gets reader
+  // copy (its writing step has nothing to write from); the score calls would be ceremony. It stays a
+  // research lead with its detail page — the score label is not shown for clue-level material.
+  // X posts are not leads: their material is the post text, which materialLevel does not read.
+  if (materialLevel(a) === "title_only" && missingEvidence(a)) return { prefilter, scores: null, writing: null, structure: null };
   const threshold = tierThreshold(a.source.tier);
   if (opts.stages === "selection") {
     const scores = threshold === null ? null : await runScores(a, threshold, opts);
@@ -360,8 +385,9 @@ export async function runAnalysis(a: AnalyzeInputArticle, opts: StepOpts & { sta
   const structure = runStructure(a, opts).then((value) => ({ value }), (error: unknown) => ({ error }));
   try {
     const scores = threshold === null ? null : await runScores(a, threshold, opts);
-    const sum = scores && !scores.refused && scores.values.length === SCORE_CALLS ? scores.values.reduce((total, v) => total + v, 0) : null;
-    const near = sum !== null && (sum >= scores!.threshold * SCORE_CALLS || sum > UNDERSTAND_FLOOR * SCORE_CALLS);
+    const votes = scores ? completeScores(scores) : null;
+    const sum = votes ? votes.reduce((total, v) => total + v, 0) : null;
+    const near = sum !== null && (sum >= scores!.threshold * votes!.length || sum > UNDERSTAND_FLOOR * votes!.length);
     const writing = (near ? await runUnderstand(a, opts) : null) ?? (await runSummarize(a, opts));
     const s = await structure;
     if ("error" in s) throw s.error;
@@ -379,15 +405,15 @@ export function normalizeAnalysis(run: AnalysisRun) {
   const titleZh = collapseWhitespace(run.writing?.titleZh ?? "");
   const summaryZh = (run.writing?.summaryZh ?? "").trim();
   // Past the prefilter (PASS or UNKNOWN) an item is relevant, but without a usable Chinese title and
-  // summary it cannot be published: it waits.
-  const relevance = label === "BLOCK" ? "block" : run.writing && (!titleZh || !summaryZh) ? "unknown" : "pass";
-  // Selected when the two scores add up to twice the tier threshold; the mean, floored,
-  // is the score shown (it never decides a half point on its own).
-  const values = run.scores && !run.scores.refused ? run.scores.values : null;
-  const sum = values?.length === SCORE_CALLS ? values.reduce((total, v) => total + v, 0) : null;
-  const score = sum === null ? null : Math.floor(sum / SCORE_CALLS);
+  // summary it cannot be published: it waits. No writing step at all (a title-only lead) waits too.
+  const relevance = label === "BLOCK" ? "block" : !run.writing || !titleZh || !summaryZh ? "unknown" : "pass";
+  // Selected when the mean of the deciding votes reaches the tier threshold: two votes inside the
+  // critical band, or one outside it. A lone in-band vote decides nothing (it waits for its second).
+  const votes = run.scores ? completeScores(run.scores) : null;
+  const sum = votes ? votes.reduce((total, v) => total + v, 0) : null;
+  const score = sum === null ? null : Math.floor(sum / votes!.length);
   const threshold = run.scores?.threshold ?? null;
-  const selected = relevance === "pass" && sum !== null && threshold !== null && sum >= threshold * SCORE_CALLS;
+  const selected = relevance === "pass" && sum !== null && threshold !== null && sum >= threshold * votes!.length;
   const subjects = run.structure?.subjects ?? [];
   const tags = [...(run.writing?.tags ?? run.structure?.tags ?? [])];
   for (const s of subjects) {
@@ -398,7 +424,7 @@ export function normalizeAnalysis(run: AnalysisRun) {
     relevance,
     selected,
     score,
-    scores: values,
+    scores: votes,
     scoreModel: run.scores?.model ?? null,
     scoreRefused: run.scores?.refused ?? false,
     threshold,

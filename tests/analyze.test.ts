@@ -94,14 +94,14 @@ test("every prompt in the pack renders, and the site's name replaces AIHOT's", (
   assert.ok(PREFILTER_SYSTEM.startsWith(`为${SITE.name}做宽召回的`));
 });
 
-test("a selected item: prefilter, two scores, the content understanding and the structure", async () => {
+test("a selected item: prefilter, a deciding score, the content understanding and the structure", async () => {
   assert.ok(tierThreshold("T1")! > nearScore && nearScore >= SELECTION.understandFloor);
   const id = await article("CLEAR");
   const res = await analyzeArticle(id);
-  assert.deepEqual([res!.output!.selected, res!.output!.score], [true, 75], "scores above the configured tier threshold are selected");
-  assert.deepEqual(calls("CLEAR").sort(), ["prefilter", "score", "score", "structure", "understand"]);
+  assert.deepEqual([res!.output!.selected, res!.output!.score], [true, 78], "one score outside the critical band decides: selected at 78");
+  assert.deepEqual(calls("CLEAR").sort(), ["prefilter", "score", "structure", "understand"], "no second vote far above the threshold");
   const r = await row(id);
-  assert.deepEqual([r.title_zh, r.reason_zh, r.category, r.receipt_ids.length], ["理解标题 CLEAR", "理由 CLEAR", "system-integration", 5]);
+  assert.deepEqual([r.title_zh, r.reason_zh, r.category, r.receipt_ids.length], ["理解标题 CLEAR", "理由 CLEAR", "system-integration", 4]);
   assert.deepEqual(r.tags, ["产品发布", "政策/监管", "LFP", "比亚迪"], "vocabulary tags (synonyms mapped, unknown dropped) and the subject's tag");
   assert.deepEqual(r.subjects, ["byd"]);
   assert.deepEqual([r.output.writer, r.output.itemType, r.output.prefilter.label, r.output.fact.title], ["understand", "product_launch", "PASS", "事实 CLEAR"]);
@@ -118,10 +118,11 @@ test("a selected item: prefilter, two scores, the content understanding and the 
 test("a near-selected item is written like a selected one; below the floor it is translated", async () => {
   const near = await analyzeArticle(await article("RESCUE"));
   assert.deepEqual([near!.output!.selected, near!.output!.reasonZh], [false, "理由 RESCUE"], "between the writing floor and selection threshold");
+  assert.deepEqual(calls("RESCUE").sort(), ["prefilter", "score", "score", "structure", "understand"], "a vote inside the critical band pays for the second");
   const lowId = await article("LOW");
   const low = await analyzeArticle(lowId);
   assert.deepEqual([low!.output!.selected, low!.output!.titleZh, low!.output!.reasonZh], [false, "翻译标题 LOW", null]);
-  assert.deepEqual(calls("LOW").sort(), ["prefilter", "score", "score", "structure", "summarize"]);
+  assert.deepEqual(calls("LOW").sort(), ["prefilter", "score", "structure", "summarize"], "one vote decides far below the threshold");
   const summarize = requests.find((q) => q.marker === "LOW" && q.step === "summarize")!;
   assert.equal(summarize.body.messages.length, 1, "the title/summary prompt is one user message");
   assert.equal(summarize.body.response_format, undefined, "answered in its own text format");
@@ -132,16 +133,16 @@ test("the prefilter's BLOCK stops everything; UNKNOWN goes on like PASS", async 
   const off = await analyzeArticle(await article("OFFTOPIC"));
   assert.deepEqual([off!.output!.relevance, off!.output!.selected], ["block", false]);
   assert.deepEqual(calls("OFFTOPIC"), ["prefilter"]);
-  // An UNKNOWN with material is judged and written like a PASS, up to 精选 (60 + 62 ≥ 2 × 60).
+  // An UNKNOWN with material is judged and written like a PASS, up to 精选 (60 ≥ 40: one vote outside the band).
   const vagueId = await article("VAGUE");
   const vague = await analyzeArticle(vagueId);
   assert.deepEqual([vague!.output!.relevance, vague!.output!.selected, vague!.output!.titleZh], ["pass", true, "理解标题 VAGUE"]);
   assert.equal((await row(vagueId)).output.prefilter.label, "UNKNOWN", "the prefilter's own answer stays on record");
-  // Nothing but a title and no page to fetch: the BLOCK counts as UNKNOWN and is scored, but the
-  // translation writes nothing from a bare title, so it waits for material instead of being published.
+  // Nothing but a title and no page to fetch: the BLOCK counts as UNKNOWN, and a title-only lead is a
+  // research clue — never scored, never written, never structured. It waits for material.
   const bare = await analyzeArticle(await article("BARE", { bodyText: null, excerpt: null, bodyStatus: "none" }));
-  assert.deepEqual([bare!.output!.relevance, bare!.output!.selected, bare!.output!.score], ["unknown", false, 32]);
-  assert.deepEqual(calls("BARE").sort(), ["prefilter", "score", "score", "structure"]);
+  assert.deepEqual([bare!.output!.relevance, bare!.output!.selected, bare!.output!.score], ["unknown", false, null]);
+  assert.deepEqual(calls("BARE"), ["prefilter"], "a title-only lead stops after the prefilter");
 });
 
 test("a feed summary alone: the article page is fetched first, then the whole article is judged", async () => {

@@ -86,7 +86,7 @@ for (const model of values.models!.split(",")) {
   const started = Date.now();
   const results = await pmap(sample, Number(values.concurrency), async (r) => {
     try {
-      const res = await runAnalysis(toInput(r), { scoreModel: model, stages: "selection" });
+      const res = await runAnalysis(toInput(r), { scoreModel: model, stages: "selection", allVotes: true });
       const out = normalizeAnalysis(res);
       return { r, out, receiptIds: [res.prefilter.receiptId, ...(res.scores?.receiptIds ?? [])], error: null as string | null };
     } catch (error) {
