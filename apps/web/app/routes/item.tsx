@@ -83,7 +83,7 @@ function hostOf(url: string): string {
   }
 }
 
-async function shareOrCopy(item: Pick<SiteItemDetail, "id" | "title">): Promise<"shared" | "copied" | null> {
+async function shareOrCopy(item: Pick<SiteItemDetail, "id" | "title">): Promise<"shared" | "copied" | "failed" | null> {
   const url = `${siteUrl()}/items/${item.id}`;
   try {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
@@ -92,8 +92,8 @@ async function shareOrCopy(item: Pick<SiteItemDetail, "id" | "title">): Promise<
     }
     await navigator.clipboard.writeText(`${item.title}\n${url}`);
     return "copied";
-  } catch {
-    return null;
+  } catch (error) {
+    return error instanceof DOMException && error.name === "AbortError" ? null : "failed";
   }
 }
 
@@ -120,6 +120,7 @@ export default function ItemPage() {
   const share = async () => {
     const r = await shareOrCopy(item);
     if (r === "copied") setToast("链接已复制");
+    if (r === "failed") setToast("分享失败，请复制地址栏链接");
   };
 
   const bodyHtml = lang === "zh" ? (item.body?.zh ?? item.body?.original) : (item.body?.original ?? item.body?.zh);
@@ -156,7 +157,7 @@ export default function ItemPage() {
                 await navigator.clipboard.writeText(`${siteUrl()}/items/${item.id}`);
                 setToast("链接已复制");
               } catch {
-                // clipboard unavailable
+                setToast("复制失败，请复制地址栏链接");
               }
             }}
           >
