@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { config, credential } from "../config.ts";
 import { sha256 } from "../lib/ids.ts";
 import { completeReceipt, paidRequest, ProviderRejectedError, rejectReceivedResponse } from "./receipts.ts";
+import { enterModelCircuit, recordModelHealth, type CircuitPermit } from "./circuit.ts";
 import { sql } from "../db.ts";
 
 export interface ModelSpec {
@@ -182,6 +183,7 @@ export async function chatJson<S extends z.ZodType>(opts: ChatJsonOptions<S>): P
     ...(spec.extra ?? {}),
   };
 
+  let permit: CircuitPermit;
   const receipt = await paidRequest(
     {
       service: spec.service,
@@ -203,14 +205,18 @@ export async function chatJson<S extends z.ZodType>(opts: ChatJsonOptions<S>): P
           signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000),
         });
       } catch (error) {
-        if (isConnectFailure(error)) throw new ProviderRejectedError(`connect failed: ${String(error)}`, null, true);
-        throw error;
+        // A refusal is the provider answering; any other failure counts against its availability.
+        const failure = isConnectFailure(error) ? new ProviderRejectedError(`connect failed: ${String(error)}`, null, true) : error;
+        await recordModelHealth(spec.service, permit!, failure instanceof ProviderRejectedError && !failure.retryable ? false : true);
+        throw failure;
       }
       const text = await res.text();
       if (!res.ok) {
         const retryable = res.status === 429 || res.status >= 500;
+        await recordModelHealth(spec.service, permit!, retryable);
         throw new ProviderRejectedError(`HTTP ${res.status}: ${text.slice(0, 500)}`, res.status, retryable);
       }
+      await recordModelHealth(spec.service, permit!, false);
       let json: Record<string, unknown>;
       try {
         json = JSON.parse(text);
@@ -225,6 +231,8 @@ export async function chatJson<S extends z.ZodType>(opts: ChatJsonOptions<S>): P
         cost: null,
       };
     },
+    // Admission inside the service lock: an open circuit fails fast (retryable) without an attempt.
+    async (tx) => { permit = await enterModelCircuit(tx, spec.service, opts.timeoutMs ?? 120_000); },
   );
 
   const response = receipt.response as { choices?: Array<{ message?: { content?: string }; finish_reason?: string }>; usage?: Record<string, unknown> };
