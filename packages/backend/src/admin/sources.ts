@@ -53,6 +53,20 @@ export async function sourceDetail(id: string) {
   const [source] = await sql`SELECT * FROM sources WHERE id = ${id}`;
   if (!source) return null;
   const runs = await sql`SELECT id, started_at, finished_at, status, found_count, new_count, error, detail FROM fetch_runs WHERE source_id = ${id} ORDER BY started_at DESC LIMIT 30`;
+  // Rhythm (upstream sources/health.ts, read-only form): a source's own median gap between dated
+  // output days over 90 days, how many multiples of it it has been quiet, and its 7-day read
+  // failure rate — telling a broken source from a merely slow one. Four dated days is the minimum
+  // a median means anything on; below that only the failure rate is shown.
+  const [rhythm] = await sql<{ median_gap_days: number | null; dated_days: number; days_since_output: number | null; fails_7d: number; tries_7d: number }[]>`
+    WITH days AS (
+      SELECT discovered_at::date AS d, lag(discovered_at::date) OVER (ORDER BY discovered_at::date) AS prev
+      FROM articles WHERE source_id = ${id} AND discovered_at > now() - interval '90 days'
+    )
+    SELECT (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY (d - prev)) FROM days WHERE prev IS NOT NULL) AS median_gap_days,
+           (SELECT count(DISTINCT d)::int FROM days) AS dated_days,
+           (SELECT extract(day FROM now() - max(d))::int FROM days) AS days_since_output,
+           (SELECT count(*)::int FROM fetch_runs WHERE source_id = ${id} AND started_at > now() - interval '7 days' AND status = 'failed') AS fails_7d,
+           (SELECT count(*)::int FROM fetch_runs WHERE source_id = ${id} AND started_at > now() - interval '7 days' AND status IN ('ok', 'failed')) AS tries_7d`;
   const items = await sql`
     SELECT a.id, a.title, a.url, a.discovered_at, a.published_at, a.processing_state, p.selected, p.visibility, p.title AS title_zh
     FROM articles a LEFT JOIN publications p ON p.article_id = a.id WHERE a.source_id = ${id} ORDER BY a.discovered_at DESC LIMIT 30`;
@@ -62,7 +76,7 @@ export async function sourceDetail(id: string) {
     FROM articles a WHERE a.source_id = ${id}`;
   const history = await sql`SELECT created_at, actor, action, reason, before, after FROM audit_log WHERE subject = ${`source:${id}`} ORDER BY created_at DESC LIMIT 20`;
   const [republish] = await sql<{ value: Record<string, unknown> }[]>`SELECT value FROM settings WHERE key = ${republishKey(id)}`;
-  return { source, runs, items, stats, history, republish: republish?.value ?? null };
+  return { source, runs, items, stats, history, republish: republish?.value ?? null, rhythm: rhythm ?? null };
 }
 
 /** Fetches a source (saved or draft) and returns what it would collect, without storing anything. */

@@ -46,6 +46,7 @@ interface Detail {
   runs: Array<{ id: number; started_at: string; finished_at: string | null; status: string; found_count: number | null; new_count: number | null; error: string | null; detail: RunDetail | null }>;
   items: Array<{ id: string; title: string; url: string; discovered_at: string; published_at: string | null; processing_state: string; selected: boolean | null; visibility: string | null; title_zh: string | null }>;
   stats: { total: number; last7d: number; selected: number };
+  rhythm: { median_gap_days: number | null; dated_days: number; days_since_output: number | null; fails_7d: number; tries_7d: number } | null;
   history: Array<{ created_at: string; actor: string; action: string; reason: string | null; before: unknown; after: unknown }>;
 }
 
@@ -80,7 +81,7 @@ function draftOf(s: Source): Draft {
 }
 
 export default function SourceDetail({ loaderData }: Route.ComponentProps) {
-  const { source: s, runs, items, stats, history } = loaderData;
+  const { source: s, runs, items, stats, history, rhythm } = loaderData;
   const { run, pending } = useAdminAction();
   const [draft, setDraft] = useState<Draft>(() => draftOf(s));
   const [draftFor, setDraftFor] = useState(s.updated_at);
@@ -172,6 +173,25 @@ export default function SourceDetail({ loaderData }: Route.ComponentProps) {
         <Stat label="近 7 天" value={num(stats.last7d)} />
         <Stat label="入选精选" value={num(stats.selected)} />
       </div>
+      {rhythm && (
+        <div className="mb-5 rounded-card bg-surface px-4 py-3 text-[12.5px] text-ink-3 ring-1 ring-line">
+          <span className="font-medium text-ink-2">产出节奏</span>
+          <span className="mx-2 text-ink-4">·</span>
+          {rhythm.dated_days >= 4 && rhythm.median_gap_days !== null ? (
+            <>
+              中位间隔 {rhythm.median_gap_days.toFixed(1)} 天（90 天内有产出 {rhythm.dated_days} 天），距上次产出 {rhythm.days_since_output ?? "—"} 天
+              {rhythm.days_since_output !== null && rhythm.days_since_output > 4 * rhythm.median_gap_days && (
+                <span className="ml-2 font-medium text-hot">超过中位间隔 4 倍：更像坏了，不只是慢</span>
+              )}
+            </>
+          ) : (
+            <>近 90 天有产出的日期不足 4 天，节奏还看不出中位间隔</>
+          )}
+          {rhythm.tries_7d > 0 && (
+            <span className="ml-2 text-ink-4">读取：7 天 {rhythm.fails_7d}/{rhythm.tries_7d} 失败{rhythm.fails_7d >= 5 && rhythm.fails_7d / rhythm.tries_7d >= 0.1 ? "（频度达到需要修的程度）" : ""}</span>
+          )}
+        </div>
+      )}
       {s.last_error && s.health !== "ok" && <div className="mb-5 rounded-card bg-hot-soft px-4 py-3 text-[13px] text-hot ring-1 ring-hot/20">{s.last_error}</div>}
 
       {preview && (
