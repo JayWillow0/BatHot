@@ -29,8 +29,8 @@ export function storyStatusFor(latestAt: Date | null, now = Date.now()): "active
 
 /** `afterCorrection`: an editor changed a report of this story; rewrite even when older versions lack inputs. */
 export async function composeStoryDigest(storyId: number, opts: { afterCorrection?: boolean } = {}): Promise<{ updated: boolean; version?: number }> {
-  const [story] = await sql<{ id: number; title: string; digest: string | null; version: number; origin: string }[]>`
-    SELECT id, title, digest, version, origin FROM stories WHERE id = ${storyId} AND merged_into IS NULL`;
+  const [story] = await sql<{ id: number; title: string; digest: string | null; version: number; origin: string; latestAt: Date | null }[]>`
+    SELECT id, title, digest, version, origin, latest_at AS "latestAt" FROM stories WHERE id = ${storyId} AND merged_into IS NULL`;
   if (!story) return { updated: false };
   const reports = await sql<{ id: string; title: string; summary: string | null; source_name: string; first_party: boolean; at: Date }[]>`
     SELECT DISTINCT ON (p.article_id) p.article_id AS id, p.title, p.summary, s.name AS source_name, p.first_party,
@@ -53,6 +53,13 @@ export async function composeStoryDigest(storyId: number, opts: { afterCorrectio
   // without the previous digest, so a corrected fact does not survive as "earlier reports said".
   const corrected = sameReports;
   const known = new Set(last?.article_ids ?? []);
+  // A settled story woken by a single fresh report does not pay for a full rewrite: readers are not
+  // watching it, and the next report (or an editor's correction) rewrites it with more to say.
+  // Active and watching stories keep their digests current.
+  if (!sameReports && last && opts.afterCorrection !== true) {
+    const fresh = ids.filter((id) => !known.has(id));
+    if (fresh.length === 1 && storyStatusFor(story.latestAt) === "settled") return { updated: false };
+  }
 
   const lines = reports.slice(-40).map((r) => `${corrected || known.has(r.id) ? "" : "【新】"}${beijingDate(r.at)} ${beijingTime(r.at)}｜${r.source_name}${r.first_party ? "（一手）" : ""}｜${r.title}｜${(r.summary ?? "").slice(0, 220)}`);
   const user = corrected
