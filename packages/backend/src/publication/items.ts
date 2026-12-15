@@ -225,7 +225,8 @@ export function toFeedItemSummary(row: ItemRow): FeedItemSummary {
   return {
     ...(item.evidence ? { evidence: item.evidence } : {}),
     id: item.id, title: item.title, summary: item.summary, reason: item.reason,
-    source: { name: item.source.name }, publishedAt: item.publishedAt, timelineAt: item.timelineAt,
+    source: { name: item.source.name, ...(item.source.iconUrl ? { iconUrl: item.source.iconUrl } : {}) },
+    discoveredAt: item.discoveredAt, publishedAt: item.publishedAt, timelineAt: item.timelineAt,
     category: item.category, tags: item.tags, score: item.score, selected: item.selected, channel: item.channel,
     x: item.x ? {
       authorName: item.x.authorName, handle: item.x.handle, avatarUrl: item.x.avatarUrl,

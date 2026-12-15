@@ -57,7 +57,7 @@ export const FeedItem = memo(function FeedItem({ item, query, group, filters, re
         </span>
       </header>
 
-      <EvidenceLabel evidence={item.evidence} />
+      <EvidenceLabel item={item} evidence={item.evidence} />
       {isX ? (
         <p className={`mt-2 whitespace-pre-line text-[15px] leading-[1.75] line-clamp-5 lg:line-clamp-4 ${read ? "text-ink-4" : "text-ink"}`}>
           <IntentLink to={`/items/${item.id}`} onClick={open} className="after:absolute after:inset-0 after:content-['']">

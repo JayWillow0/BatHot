@@ -17,7 +17,12 @@ export function SourceLine({ item, mark = (s) => s, avatarSize = 16, className =
       </span>
     );
   }
-  return <span className={`min-w-0 truncate ${className}`}>{mark(item.source.name)}</span>;
+  return (
+    <span className={`inline-flex min-w-0 items-center gap-1.5 ${className}`}>
+      {item.source.iconUrl && <SourceAvatar name={item.source.name} iconUrl={item.source.iconUrl} size={avatarSize} />}
+      <span className="truncate">{mark(item.source.name)}</span>
+    </span>
+  );
 }
 
 /** Up to four media thumbnails, kept small in lists (the detail page shows them larger). Videos are stills. */

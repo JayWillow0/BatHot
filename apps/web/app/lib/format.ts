@@ -1,3 +1,4 @@
+import type { FeedItemSummary } from "@aihot/contracts/site";
 import { beijingDate, beijingTime, beijingWeekday } from "@aihot/contracts/time";
 
 export { beijingDate, beijingTime, beijingWeekday };
@@ -45,4 +46,14 @@ export function shortSourceName(name: string): string {
 export function sourceInitial(name: string): string {
   const s = shortSourceName(name).replace(/^[^\p{L}\p{N}]+/u, "");
   return (s[0] ?? "A").toUpperCase();
+}
+
+/** The rail can be anchored to a different report, or to an old backfill. */
+export function feedDates(item: Pick<FeedItemSummary, "publishedAt" | "discoveredAt" | "evidence">): string | null {
+  if (!item.discoveredAt) return null;
+  const seen = beijingDate(item.discoveredAt);
+  const source = item.evidence?.sourceDateKind === "future_issue" && item.evidence.sourceDate
+    ? "未来卷期 " + beijingDate(item.evidence.sourceDate)
+    : item.publishedAt ? "来源 " + beijingDate(item.publishedAt) : null;
+  return [source, "收录 " + seen].filter(Boolean).join(" · ");
 }
