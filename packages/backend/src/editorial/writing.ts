@@ -12,7 +12,25 @@ export const UNDERSTAND_SYSTEM = promptText("understand");
 
 /** A body longer than this is cut (whole bodies are sent; a few run past the context). */
 export const MAX_BODY_CHARS = 60_000;
-const capBody = (s: string) => (s.length > MAX_BODY_CHARS ? s.slice(0, MAX_BODY_CHARS) : s);
+/** Head/tail split of an over-long body: conclusions live at the end, so the tail is kept too. */
+export const MAX_BODY_HEAD_CHARS = 45_000;
+export const MAX_BODY_TAIL_CHARS = 15_000;
+
+/** Same total budget as the old head-only cut, but the article's ending survives it (upstream design). */
+export function truncateBodyHeadTail(
+  s: string,
+  maxChars = MAX_BODY_CHARS,
+  headChars = MAX_BODY_HEAD_CHARS,
+  tailChars = MAX_BODY_TAIL_CHARS,
+): string {
+  if (s.length <= maxChars) return s;
+  const head = Math.min(headChars, maxChars);
+  const tail = Math.min(tailChars, maxChars - head);
+  const omitted = s.length - head - tail;
+  if (tail === 0) return `${s.slice(0, head)}\n【原文共 ${s.length} 字符，后文省略 ${omitted} 字符】`;
+  return `${s.slice(0, head)}\n\n【原文共 ${s.length} 字符，此处省略中段 ${omitted} 字符，以下为文末摘录】\n\n${s.slice(s.length - tail)}`;
+}
+const capBody = truncateBodyHeadTail;
 
 // ── Text helpers ─────────────────────────────────────────────────────────────────────────────
 
