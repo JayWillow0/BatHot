@@ -1,5 +1,6 @@
 // Feed filters: the channel and category row, and search.
 import { useEffect, useRef, useState } from "react";
+import { clearSearches, recentSearches, rememberSearch } from "../../lib/local-state";
 import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import { CATEGORY_KEYS, CATEGORY_LABELS, CHANNEL_LABELS, type CategoryKey, type ChannelKey } from "@aihot/contracts/taxonomy";
 import { IconClose, IconSearch } from "../../components/icons";
@@ -52,6 +53,7 @@ function useSlashFocus(ref: React.RefObject<HTMLInputElement | null>) {
  * at the height of md tabs, with a "/" hint. Phones ("bar"): full width with a separate 搜索 button.
  */
 export function SearchField({ action = "/all", defaultValue = "", keep = {}, variant = "track", autoFocus = false }: { action?: string; defaultValue?: string; keep?: Record<string, string | null>; variant?: "track" | "bar"; autoFocus?: boolean }) {
+  const [recent, setRecent] = useState<string[]>([]);
   const [value, setValue] = useState(defaultValue);
   const navigation = useNavigation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -63,15 +65,36 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
   const searching = navigation.state === "loading" && navigation.location?.pathname === action && !!new URLSearchParams(navigation.location.search).get("q");
   const hidden = Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null));
 
+  const close = () => setRecent([]);
+  const events = {
+    onSubmit: () => { rememberSearch(value); close(); },
+    onBlur: (e: React.FocusEvent<HTMLFormElement>) => { if (!e.currentTarget.contains(e.relatedTarget)) close(); },
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Escape") close(); },
+  };
+  const matches = recent.filter((q) => q.toLowerCase().includes(value.trim().toLowerCase()));
+  const history = matches.length > 0 && (
+    <div className="absolute inset-x-0 top-full z-40 mt-1 rounded-card border border-line bg-surface p-2 text-[13px] shadow-[var(--shadow-pop)]">
+      <div className="flex items-center justify-between px-2 py-1 text-[12px] text-ink-4">
+        最近搜索 · 本机
+        <button type="button" className="text-accent hover:underline" onMouseDown={(e) => e.preventDefault()} onClick={() => { clearSearches(); close(); }}>清空记录</button>
+      </div>
+      {matches.map((q) => (
+        <Link key={q} to={hrefWith(action, new URLSearchParams(), { ...keep, q })}
+          className="block truncate rounded-control px-2 py-2 text-ink-2 hover:bg-bg-sunk focus:bg-bg-sunk"
+          onClick={() => { rememberSearch(q); close(); }}>{q}</Link>
+      ))}
+    </div>
+  );
+
   if (variant === "bar") {
     return (
-      <Form method="get" action={action} role="search" className="flex gap-2">
+      <Form method="get" action={action} role="search" {...events} className="relative flex gap-2">
         {hidden}
         <label className="relative flex-1">
           <span className="sr-only">搜索标题、摘要与正文</span>
           <IconSearch size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" />
           <input
-            ref={inputRef}
+            ref={inputRef} onFocus={() => setRecent(recentSearches())} onClick={() => setRecent(recentSearches())}
             name="q"
             value={value}
             onChange={(e) => setValue(e.target.value)}
@@ -90,19 +113,20 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
         <button type="submit" className={`h-11 shrink-0 rounded-full bg-accent px-5 text-[14.5px] font-semibold text-accent-contrast transition-[background-color,transform] active:scale-[0.98] ${searching ? "opacity-60" : ""}`}>
           搜索
         </button>
+        {history}
       </Form>
     );
   }
 
   return (
-    <Form method="get" action={action} role="search" className="group relative w-full shrink-0 lg:w-60">
+    <Form method="get" action={action} role="search" {...events} className="group relative w-full shrink-0 lg:w-60">
       {hidden}
       <label htmlFor="site-search" className="sr-only">
         搜索标题、摘要与正文
       </label>
       <IconSearch size={16} className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${searching ? "text-accent" : "text-ink-4 group-focus-within:text-ink-3"}`} />
       <input
-        ref={inputRef}
+        ref={inputRef} onFocus={() => setRecent(recentSearches())} onClick={() => setRecent(recentSearches())}
         id="site-search"
         name="q"
         value={value}
@@ -127,6 +151,7 @@ export function SearchField({ action = "/all", defaultValue = "", keep = {}, var
       ) : (
         <kbd className="mono pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 rounded-mark border border-line-strong bg-surface px-1.5 text-[10.5px] leading-4 text-ink-4 lg:block">/</kbd>
       )}
+      {history}
     </Form>
   );
 }

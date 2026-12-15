@@ -66,3 +66,16 @@ test("valid dates and existing bookmarks survive import unchanged", async () => 
   assert.equal(saved!.savedAt, item.savedAt);
   assert.equal(saved!.publishedAt, item.publishedAt);
 });
+
+test("recent queries stay local, bounded, case-insensitively unique and clearable", async () => {
+  const { state, values } = await reader();
+  values.set(state.KEYS.searches, "{");
+  assert.deepEqual(state.recentSearches(), []);
+  for (let i = 0; i < 12; i++) state.rememberSearch("q" + i);
+  state.rememberSearch(" Q10 ");
+  state.rememberSearch(" ");
+  assert.deepEqual(state.recentSearches(), ["Q10", "q11", "q9", "q8", "q7", "q6", "q5", "q4"]);
+  assert.ok(!JSON.stringify(state.exportBundle()).includes("Q10"));
+  state.clearSearches();
+  assert.deepEqual(state.recentSearches(), []);
+});

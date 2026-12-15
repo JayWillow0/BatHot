@@ -6,6 +6,7 @@ import { beijingDate } from "@aihot/contracts/time";
 export const KEYS = {
   starred: "aihot-starred-items",
   read: "aihot-read-items",
+  searches: "bathot-searches-v1",
   theme: "aihot-theme",
   changelogSeen: "aihot-changelog-seen-version",
   feedbackDraft: "aihot-feedback-draft-v1",
@@ -98,6 +99,28 @@ function cached<T>(key: string, compute: () => T): T {
 function invalidate(key: string) {
   cache.delete(key);
   emit(key);
+}
+
+// Keep only deliberate submissions. Never replay a query just because a URL was opened.
+export function recentSearches(): string[] {
+  try {
+    const values: unknown = JSON.parse(readRaw(KEYS.searches) ?? "[]");
+    return Array.isArray(values) ? values.filter((q): q is string =>
+      typeof q === "string" && q.length <= 200 && !!q.trim()).slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberSearch(raw: string) {
+  const q = raw.trim().slice(0, 200);
+  if (!q) return;
+  const rest = recentSearches().filter((s) => s.toLowerCase() !== q.toLowerCase());
+  writeRaw(KEYS.searches, JSON.stringify([q, ...rest].slice(0, 8)));
+}
+
+export function clearSearches() {
+  writeRaw(KEYS.searches, null);
 }
 
 // --- starred ---
