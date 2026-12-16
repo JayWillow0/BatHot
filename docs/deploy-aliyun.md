@@ -3,7 +3,7 @@
 目标：ind / acad 两站以 Docker Compose 长期运行在阿里云 ECS 上，代码经 GitHub 私仓
 （只读 deploy key）拉取，日常更新一条命令完成。
 
-现状（2026-10-21 已部署并迁移完成）：47.96.118.30，华东1-杭州，ecs.e-c1m2.large
+现状（2026-10-21 已部署并迁移完成）：bathot-aliyun（真实 IP 只记在本机 ~/.ssh/config，不入库），华东1-杭州，ecs.e-c1m2.large
 （经济型 2核4G/50G，无 CPU 积分限制），Ubuntu 24.04 LTS，安全组仅放行 22。
 正式对外（域名 + 备案）前，访问一律走 SSH 隧道（§4）。
 
@@ -139,7 +139,7 @@ ssh -N -L 4100:127.0.0.1:3100 -L 4200:127.0.0.1:3200 bathot-aliyun
    `acme_ca https://acme-v02.api.letsencrypt.org/directory` 就是干这个的，勿删。
 
 复现清单：安全组 + ufw 放行 80/443 → DNS 三条 A 记录（`@`/`www`/`acad` →
-47.96.118.30）→ Caddyfile 双域名反代（**不要**用两站 compose 各自的 `--profile https`
+<ECS公网IP>）→ Caddyfile 双域名反代（**不要**用两站 compose 各自的 `--profile https`
 caddy——两个 80/443 会抢端口）→ 两站 `.env` 改 `SITE_URL=https://…` +
 `TRUST_PROXY=true` → `up -d` → 双站 https smoke。隧道退役（可留作管理备用通道）。
 

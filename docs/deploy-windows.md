@@ -1,7 +1,7 @@
-# BatHot Windows 原生部署手册（公司笔记本 · 双站）
+# BatHot Windows 原生部署手册（内网 Windows 主机 · 双站）
 
-目标：把 ind（储能产业热点）和 acad（电池学术资产情报）两站以**原生方式**（无 Docker）部署到公司
-Windows 笔记本，局域网内同事按端口访问。代码经 gitee 私人仓库中转，日常更新一条命令完成。
+目标：把 ind（储能产业热点）和 acad（电池学术资产情报）两站以**原生方式**（无 Docker）部署到内网
+Windows 主机，局域网内按端口访问。代码经 gitee 私人仓库中转，日常更新一条命令完成。
 
 脚本清单（都在仓库 `scripts/deploy/`，随 gitee 检出自动到位）：
 
@@ -30,13 +30,13 @@ D:\bathot\
 | ind | `http://<笔记本内网IP>:3100` | 127.0.0.1:3001 |
 | acad | `http://<笔记本内网IP>:3200` | 127.0.0.1:3201 |
 
-api 端口只绑回环，同事碰不到；web 端口绑 0.0.0.0 对局域网开放。**开放后 `/admin` 登录页对
+api 端口只绑回环，局域网内碰不到；web 端口绑 0.0.0.0 对局域网开放。**开放后 `/admin` 登录页对
 全内网可达，`ADMIN_PASSWORD` 必须是强密码**（这是唯一门槛）。密钥面与 Docker 部署一致：web
 进程不持有 .env，只有 api/worker 加载它。
 
 ## 1. 前置条件（装机前逐项确认）
 
-1. **出网实测**（在公司笔记本上，不通则后面全白做）：
+1. **出网实测**（在内网 Windows 主机上，不通则后面全白做）：
    ```powershell
    curl.exe -s -o NUL -w "%{http_code}" https://api.deepseek.com/v1/models   # 期望 401（能连上即可）
    curl.exe -s -o NUL -w "%{http_code}" https://api.crossref.org/works?rows=1 # 期望 200
@@ -53,19 +53,19 @@ api 端口只绑回环，同事碰不到；web 端口绑 0.0.0.0 对局域网开
    CREATE DATABASE bathot_acad OWNER bathot;
    ```
 4. **笔记本常开策略**：电源计划设"接通电源时从不休眠、合盖不采取任何操作"；路由器对其内网
-   IP 做 DHCP 保留（否则 IP 一变，SITE_URL 和同事的访问地址全部作废）。
+   IP 做 DHCP 保留（否则 IP 一变，SITE_URL 和局域网内访问地址全部作废）。
 5. **路径不要含空格和中文**（`D:\bathot` 满足）。
 
 ## 2. gitee 私仓中转（只由本人操作）
 
-本机（Mac）加 remote 并推送；公司笔记本只读拉取：
+本机（Mac）加 remote 并推送；内网 Windows 主机只读拉取：
 
 ```powershell
 # Mac 侧
 git remote add gitee https://gitee.com/<你的用户名>/BatHot.git
 git push gitee main
 
-# 公司笔记本侧（首次 clone，用带凭据的 HTTPS 或 SSH 均可）
+# 内网 Windows 主机侧（首次 clone，用带凭据的 HTTPS 或 SSH 均可）
 git clone https://gitee.com/<你的用户名>/BatHot.git D:\bathot\ind
 git clone https://gitee.com/<你的用户名>/BatHot.git D:\bathot\acad
 ```
@@ -141,7 +141,7 @@ powershell -ExecutionPolicy Bypass -File D:\bathot\ind\scripts\deploy\sync-and-d
 
 注意事项：
 
-- 停服窗口约 1–3 分钟（主要是 web 构建），选同事不用的时间段执行。
+- 停服窗口约 1–3 分钟（主要是 web 构建），选局域网内无人使用的时间段执行。
 - Windows 下进程是强停的，若更新瞬间 worker 正好在跑付费模型调用，该笔调用结果未知（可能
   重试再计费一次）。避开整点采集时段即可，损失面极小。
 - 迁移失败（如 DB 权限、磁盘满）：修复原因后**原样重跑**，已应用的迁移自动跳过。
@@ -153,8 +153,8 @@ powershell -ExecutionPolicy Bypass -File D:\bathot\ind\scripts\deploy\sync-and-d
 | 站点打不开 | `Get-ScheduledTask BatHot-* \| Format-Table TaskName,State`（应为 Running）；事件查看器 → Windows 日志 → 应用程序 |
 | 进程反复重启 | `D:\bathot\<site>\logs\` 下最新的 `api-*.err.log` / `worker-*.err.log` / `web-*.err.log` |
 | 白屏/接口 502 | `web-*.err.log`（web 起没起）+ `api-*.err.log`（api 多半崩在启动断言：密钥缺失/ADMIN_PASSWORD 太短） |
-| 同事访问不了 | 笔记本防火墙 inbound 3100/3200；`curl http://127.0.0.1:3100/` 本机是否通（区分站点问题/网络问题） |
-| 信源全部失败 | 后台 `/admin` 信源页看失败原因；多半是公司网出网限制（见 1.1 实测） |
+| 局域网内访问不了 | 笔记本防火墙 inbound 3100/3200；`curl http://127.0.0.1:3100/` 本机是否通（区分站点问题/网络问题） |
+| 信源全部失败 | 后台 `/admin` 信源页看失败原因；多半是内网出网限制（见 1.1 实测） |
 | 端口被占 | `netstat -ano \| findstr :3100`，`Stop-SiteProcesses` 会按路径精确清理本站 node 进程，不会误杀别的项目 |
 
 手动启停（不用计划任务时）：
@@ -181,4 +181,4 @@ powershell -ExecutionPolicy Bypass -File D:\bathot\ind\scripts\deploy\uninstall-
   `sync-and-deploy.ps1`（它对"本地干净"的检查允许 reset 后的状态）。数据库迁移只向前兼容，
   回滚代码前先想清楚新迁移是否已跑。
 - **备份未配**：`DB_BACKUP_STORE_*`（S3 兼容对象存储）可照 `.env.example` 配置，每天 04:10
-  自动备份；公司内网若无对象存储，定期 `pg_dump` 到公司网盘亦可。
+  自动备份；内网若无对象存储，定期 `pg_dump` 到内网网盘亦可。
